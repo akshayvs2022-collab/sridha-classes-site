@@ -65,6 +65,13 @@
           <p><a href="current-affairs.html">← करेंट अफेयर्स डाइजेस्ट</a></p>
         </div>
 
+        <div class="notes-manage">
+          <label class="visually-hidden" for="notes-search">नोट्स में खोजें</label>
+          <input id="notes-search" type="search" placeholder="नोट्स में खोजें — शब्द, विषय या तारीख़" autocomplete="off">
+          <button id="notes-export" class="btn btn-outline btn-sm" type="button">सभी नोट्स डाउनलोड</button>
+        </div>
+        <p class="note" id="notes-search-empty" hidden>इस शब्द से कोई नोट नहीं मिला।</p>
+
         <p class="note note-green" id="notes-storage-note" hidden></p>
 
         <ul class="notes-list" id="notes-list"></ul>
@@ -128,6 +135,9 @@
       var emptyEl = document.getElementById("notes-empty");
       var countEl = document.getElementById("notes-count");
       var storageNote = document.getElementById("notes-storage-note");
+      var searchEl = document.getElementById("notes-search");
+      var exportEl = document.getElementById("notes-export");
+      var searchEmptyEl = document.getElementById("notes-search-empty");
 
       function storageAvailable() {
         if (api) return api.available();
@@ -201,6 +211,41 @@
       function status(msg) {
         if (countEl && msg) countEl.textContent = msg;
       }
+
+      function applyFilter() {
+        if (!searchEl || !listEl) return;
+        var q = String(searchEl.value || "").toLowerCase().trim();
+        var items = listEl.querySelectorAll("li");
+        var shown = 0;
+        for (var i = 0; i < items.length; i++) {
+          var hit = !q || items[i].textContent.toLowerCase().indexOf(q) !== -1;
+          items[i].hidden = !hit;
+          if (hit) shown++;
+        }
+        if (searchEmptyEl) searchEmptyEl.hidden = !(q && shown === 0 && items.length > 0);
+      }
+
+      function exportAll() {
+        var notes = loadNotes().slice().sort(function (a, b) {
+          return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+        });
+        if (!notes.length) { window.alert("कोई नोट सेव नहीं है।"); return; }
+        var parts = ["SRIDHA CLASSES — मेरे नोट्स", ""];
+        notes.forEach(function (n) {
+          parts.push("■ " + (n.title || "मेरा नोट"));
+          if (n.digestTitle || n.date) parts.push((n.digestTitle || "") + (n.date ? " · " + n.date : ""));
+          parts.push("");
+          parts.push(n.text || "");
+          parts.push("");
+          parts.push("--------------------------------------------");
+          parts.push("");
+        });
+        var name = "sridha-notes-" + new Date().toISOString().slice(0, 10) + ".txt";
+        if (api && api.downloadText) api.downloadText(parts.join("\n"), name);
+      }
+
+      if (searchEl) searchEl.addEventListener("input", applyFilter);
+      if (exportEl) exportEl.addEventListener("click", exportAll);
 
       function render() {
         if (!listEl) return;
@@ -277,6 +322,11 @@
           dlBtn.className = "btn btn-outline btn-sm";
           dlBtn.textContent = ".txt डाउनलोड";
 
+          var renameBtn = document.createElement("button");
+          renameBtn.type = "button";
+          renameBtn.className = "btn btn-outline btn-sm";
+          renameBtn.textContent = "नाम बदलें";
+
           var delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "btn btn-danger btn-sm";
@@ -304,6 +354,15 @@
             downloadText(note.text, fileName(note.title));
           });
 
+          renameBtn.addEventListener("click", function () {
+            var next = window.prompt("नोट का नया नाम लिखिए:", note.title || "मेरा नोट");
+            if (next === null) return;
+            var title = String(next).trim();
+            if (!title) { window.alert("नाम खाली नहीं हो सकता।"); return; }
+            var ok = api && api.update ? api.update(note.id, { title: title }) : false;
+            if (ok) { render(); } else { window.alert("नाम बदला नहीं जा सका।"); }
+          });
+
           delBtn.addEventListener("click", function () {
             var ok = window.confirm("यह नोट हटाना है? यह वापस नहीं आएगा।");
             if (!ok) return;
@@ -317,6 +376,7 @@
           actions.appendChild(openBtn);
           actions.appendChild(copyBtn);
           actions.appendChild(dlBtn);
+          actions.appendChild(renameBtn);
           actions.appendChild(delBtn);
 
           card.appendChild(h2);
@@ -327,6 +387,8 @@
           li.appendChild(card);
           listEl.appendChild(li);
         });
+
+        applyFilter();
       }
 
       if (document.readyState === "loading") {
