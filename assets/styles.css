@@ -1527,3 +1527,152 @@ body.note-open { overflow: hidden; }
 .notes-manage input[type="search"]:focus{outline:2px solid #0f5132;outline-offset:1px}
 .notes-manage .btn{min-height:44px}
 @media (max-width:420px){.notes-manage .btn{flex:1 1 100%}}
+
+/* ==========================================================================
+   NAV DROPDOWN (PYQ) — appended block, no JavaScript needed
+   Uses native <details>/<summary>. Mobile: expands inline inside the menu.
+   Desktop (>=1024px): floats as a panel under the nav item.
+   ========================================================================== */
+
+.nav-drop-item { margin: 0; }
+.site-nav .nav-drop { display: block; margin: 0; }
+
+.site-nav .nav-drop > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 44px;
+  padding: .7rem .35rem;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(228, 222, 209, .7);
+  border-radius: 0;
+  list-style: none;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.site-nav .nav-drop > summary::-webkit-details-marker { display: none; }
+.site-nav .nav-drop > summary::marker { content: ""; }
+
+.site-nav .nav-drop > summary::after {
+  content: "";
+  flex: none;
+  width: .46rem;
+  height: .46rem;
+  margin-right: .5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform .18s ease;
+}
+.site-nav .nav-drop[open] > summary::after {
+  transform: rotate(-135deg) translate(-1px, -1px);
+}
+
+/* keep the list hidden while collapsed, even where a display rule is set below */
+.site-nav .nav-drop:not([open]) > ul { display: none; }
+
+.site-nav .nav-drop > summary:hover { color: var(--green); background: var(--green-100); }
+.site-nav .nav-drop > summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.site-nav .nav-drop.is-current > summary {
+  color: var(--green-900);
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 var(--saffron);
+  padding-left: .8rem;
+  background: var(--green-100);
+}
+
+.site-nav .nav-drop ul {
+  display: block;
+  list-style: none;
+  margin: 0;
+  padding: .1rem 0 .45rem .85rem;
+  border-top: 0;
+  gap: 0;
+}
+.site-nav .nav-drop a.nav-link {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: .55rem .5rem;
+  font-size: inherit;
+  border-bottom: 1px solid rgba(228, 222, 209, .5);
+  border-radius: 0;
+}
+.site-nav .nav-drop a.nav-link[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--saffron);
+  padding-left: .8rem;
+  background: var(--green-100);
+}
+.site-nav .nav-drop a.nav-link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+@media (min-width: 1024px) {
+  .site-nav .nav-drop { position: relative; }
+  .site-nav .nav-drop > summary {
+    justify-content: center;
+    gap: .35rem;
+    min-height: 44px;
+    padding: .5rem .55rem;
+    font-size: .88rem;
+    border-bottom: 2px solid transparent;
+    border-radius: 6px;
+  }
+  .site-nav .nav-drop > summary::after {
+    width: .38rem;
+    height: .38rem;
+    margin-right: 0;
+  }
+  .site-nav .nav-drop > summary:hover {
+    color: var(--green);
+    background: var(--green-100);
+  }
+  .site-nav .nav-drop.is-current > summary {
+    box-shadow: none;
+    padding-left: .55rem;
+    background: transparent;
+    border-bottom-color: var(--saffron);
+    color: var(--green-900);
+  }
+  .site-nav .nav-drop.is-current > summary:hover { background: var(--green-100); }
+
+  .site-nav .nav-drop ul {
+    position: absolute;
+    top: calc(100% + .3rem);
+    left: 0;
+    z-index: 60;
+    min-width: 12.5rem;
+    padding: .35rem;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+  }
+  .site-nav .nav-drop a.nav-link {
+    min-height: 44px;
+    padding: .55rem .7rem;
+    font-size: .88rem;
+    border-bottom: 0;
+    border-radius: 6px;
+  }
+  .site-nav .nav-drop a.nav-link[aria-current="page"] {
+    box-shadow: none;
+    padding-left: .7rem;
+    background: var(--green-100);
+    font-weight: 700;
+  }
+}
