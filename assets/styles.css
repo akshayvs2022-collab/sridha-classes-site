@@ -1520,3 +1520,10 @@ body.note-open { overflow: hidden; }
 @media print {
   .test-bar, .test-actions, .score-actions { display: none !important; }
 }
+
+/* ---- my-notes: manage bar (search + export) ---- */
+.notes-manage{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.4rem 0 1.2rem}
+.notes-manage input[type="search"]{flex:1 1 240px;min-height:44px;padding:.6rem .9rem;border:1px solid #d8ddd6;border-radius:10px;font:inherit;color:inherit;background:#fff}
+.notes-manage input[type="search"]:focus{outline:2px solid #0f5132;outline-offset:1px}
+.notes-manage .btn{min-height:44px}
+@media (max-width:420px){.notes-manage .btn{flex:1 1 100%}}

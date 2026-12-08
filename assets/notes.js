@@ -77,6 +77,18 @@
     return writeNotes(list);
   }
 
+  function updateNote(id, changes) {
+    var list = loadNotes().map(function (n) {
+      if (n.id !== id) return n;
+      var merged = {};
+      for (var k in n) { if (Object.prototype.hasOwnProperty.call(n, k)) merged[k] = n[k]; }
+      for (var c in changes) { if (Object.prototype.hasOwnProperty.call(changes, c)) merged[c] = changes[c]; }
+      merged.id = id;
+      return merged;
+    });
+    return writeNotes(list);
+  }
+
   function makeId() {
     return "n_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
   }
@@ -150,6 +162,7 @@
     load: loadNotes,
     add: addNote,
     remove: removeNote,
+    update: updateNote,
     makeId: makeId,
     copyText: copyText,
     downloadText: downloadText,
