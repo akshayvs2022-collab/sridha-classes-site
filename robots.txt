@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sridhaclasses.github.io/sridha-classes-site/sitemap.xml
