@@ -1884,3 +1884,15 @@ body.note-open { overflow: hidden; }
 @media (min-width: 1024px) {
   .course-tabs ul { justify-content: center; overflow: visible; }
 }
+
+/* ---- course page tabs (buttons) ---- */
+.course-tabs button.course-tab{
+  display:inline-flex;align-items:center;min-height:44px;padding:.4rem .85rem;
+  border-radius:999px;border:1.5px solid var(--line);color:var(--ink-soft);
+  font:inherit;font-size:.86rem;font-weight:600;background:#fff;cursor:pointer;
+  white-space:nowrap;
+}
+.course-tabs button.course-tab:hover,
+.course-tabs button.course-tab:focus-visible{border-color:var(--green);background:var(--green-100);color:var(--green-900)}
+.course-tabs button.course-tab.is-active{border-color:var(--green);background:var(--green-100);color:var(--green-900)}
+.course-panel[hidden]{display:none !important}
