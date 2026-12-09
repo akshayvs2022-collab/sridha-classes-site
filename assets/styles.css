@@ -1676,3 +1676,211 @@ body.note-open { overflow: hidden; }
     font-weight: 700;
   }
 }
+
+/* ==========================================================================
+   Course page — UKSSSC Scaler (appended; existing rules untouched)
+   ========================================================================== */
+
+.course-hero { padding-bottom: 2rem; }
+.course-hero h1 { margin-bottom: .35rem; }
+.course-intro { max-width: 58ch; }
+.course-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-bottom: .75rem;
+}
+.course-badges .tag {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .38);
+}
+.course-badges .tag-saffron {
+  background: var(--saffron);
+  color: #23190c;
+  border-color: transparent;
+}
+.course-hero .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1.2rem;
+}
+.course-hero .btn { min-height: 46px; }
+
+/* Section jump links */
+.course-tabs {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(15, 81, 50, .04);
+}
+.course-tabs ul {
+  display: flex;
+  gap: .4rem;
+  margin: 0;
+  padding: .6rem 0;
+  list-style: none;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.course-tabs li { margin: 0; flex: 0 0 auto; }
+.course-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .85rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  color: var(--ink-soft);
+  font-size: .86rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.course-tabs a:hover,
+.course-tabs a:focus-visible {
+  border-color: var(--green);
+  background: var(--green-100);
+  color: var(--green-900);
+}
+
+/* Feature cards */
+.feature-card { display: flex; flex-direction: column; gap: .1rem; }
+.feature-card h3 { margin: .45rem 0 .2rem; }
+.feature-card p { margin-bottom: 0; font-size: .95rem; }
+.feature-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-900);
+  border: 1px solid #cfe0d6;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+/* Day-wise list (rendered by page script) */
+.day-list {
+  display: grid;
+  gap: .8rem;
+}
+.day-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--green);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.05rem;
+  box-shadow: var(--shadow-sm);
+}
+.day-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem .6rem;
+}
+.day-date {
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--saffron-600);
+}
+.day-card h3 {
+  font-size: 1.06rem;
+  color: var(--green-900);
+  margin: .35rem 0 .3rem;
+}
+.day-topics {
+  font-size: .93rem;
+  color: var(--ink-soft);
+  margin-bottom: .75rem;
+}
+.day-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+.day-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .45rem .9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--green);
+  background: #fff;
+  color: var(--green-900);
+  font-size: .86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.day-link:hover { background: var(--green-100); color: var(--green-900); }
+.day-pending {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Teaching method strip */
+.steps-strip {
+  display: grid;
+  gap: .7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: .9rem 1rem;
+  margin: 0;
+}
+.step-num {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.step-item h3 { font-size: 1rem; margin: 0 0 .15rem; color: var(--green-900); }
+.step-item p { margin: 0; font-size: .88rem; color: var(--muted); }
+
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .9rem 0 0;
+}
+.batch-actions .btn { min-height: 46px; }
+
+@media (min-width: 560px) {
+  .day-list { grid-template-columns: repeat(2, 1fr); }
+  .steps-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 760px) {
+  .course-hero { padding-bottom: 2.4rem; }
+  .steps-strip { grid-template-columns: repeat(4, 1fr); }
+  .step-item { flex-direction: column; gap: .55rem; }
+}
+
+@media (min-width: 1024px) {
+  .course-tabs ul { justify-content: center; overflow: visible; }
+}
