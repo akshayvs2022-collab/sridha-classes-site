@@ -1896,3 +1896,6 @@ body.note-open { overflow: hidden; }
 .course-tabs button.course-tab:focus-visible{border-color:var(--green);background:var(--green-100);color:var(--green-900)}
 .course-tabs button.course-tab.is-active{border-color:var(--green);background:var(--green-100);color:var(--green-900)}
 .course-panel[hidden]{display:none !important}
+
+/* course sub-nav links: active state */
+.course-tabs a.is-active{border-color:var(--green);background:var(--green-100);color:var(--green-900)}
