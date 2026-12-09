@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UKSSSC Scaler कोर्स — दैनिक नोट्स, अभ्यास सेट व टेस्ट | SRIDHA CLASSES</title>
+  <title>UKSSSC Scaler कोर्स — क्लास नोट्स, अभ्यास सेट व टेस्ट | SRIDHA CLASSES</title>
   <meta name="description" content="UKSSSC Scaler कोर्स — SRIDHA CLASSES का दैनिक बैच। रोज़ के नोट्स, 25 प्रश्नों के अभ्यास सेट, ऑनलाइन टेस्ट और समय-समय पर मार्गदर्शन। प्रवेश की जानकारी WhatsApp पर।">
   <meta name="theme-color" content="#0f5132">
   <meta name="author" content="SRIDHA CLASSES">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="UKSSSC Scaler कोर्स — दैनिक नोट्स, अभ्यास सेट व टेस्ट | SRIDHA CLASSES">
-  <meta property="og:description" content="UKSSSC Scaler कोर्स — दैनिक नोट्स, दैनिक अभ्यास सेट, ऑनलाइन टेस्ट और मार्गदर्शन।">
+  <meta property="og:title" content="UKSSSC Scaler कोर्स — क्लास नोट्स, अभ्यास सेट व टेस्ट | SRIDHA CLASSES">
+  <meta property="og:description" content="UKSSSC Scaler कोर्स — क्लास नोट्स, दैनिक अभ्यास सेट, ऑनलाइन टेस्ट और मार्गदर्शन।">
   <meta property="og:locale" content="hi_IN">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,16 +77,17 @@
     <nav class="course-tabs" aria-label="कोर्स पेज के भाग">
       <div class="wrap">
         <ul>
-          <li><a href="#features">कोर्स में क्या मिलेगा</a></li>
-          <li><a href="#daily-notes">दैनिक नोट्स</a></li>
-          <li><a href="#practice">अभ्यास सेट</a></li>
-          <li><a href="#tests">ऑनलाइन टेस्ट</a></li>
-          <li><a href="#batch">बैच व प्रवेश</a></li>
+          <li><button type="button" class="course-tab is-active" data-panel="features">कोर्स में क्या मिलेगा</button></li>
+          <li><button type="button" class="course-tab" data-panel="daily-notes">क्लास नोट्स</button></li>
+          <li><button type="button" class="course-tab" data-panel="practice">अभ्यास सेट</button></li>
+          <li><button type="button" class="course-tab" data-panel="tests">ऑनलाइन टेस्ट</button></li>
+          <li><button type="button" class="course-tab" data-panel="method">कैसे पढ़ाया जाता है</button></li>
+          <li><button type="button" class="course-tab" data-panel="batch">बैच व प्रवेश</button></li>
         </ul>
       </div>
     </nav>
 
-    <section class="section" id="features">
+    <section class="section course-panel" id="features" data-panel="features">
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">कोर्स की रूपरेखा</span>
@@ -96,7 +97,7 @@
         <div class="grid grid-2">
           <article class="card feature-card">
             <span class="feature-icon" aria-hidden="true">१</span>
-            <h3>दैनिक नोट्स</h3>
+            <h3>क्लास नोट्स</h3>
             <p>हर क्लास के बाद उसी दिन का टॉपिक सरल हिंदी में नोट्स के रूप में — दोहराने के लिए तैयार।</p>
           </article>
           <article class="card feature-card">
@@ -118,11 +119,11 @@
       </div>
     </section>
 
-    <section class="section section-alt" id="daily-notes">
+    <section class="section section-alt course-panel" id="daily-notes" data-panel="daily-notes" hidden>
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">दिन के अनुसार</span>
-          <h2>दैनिक नोट्स</h2>
+          <h2>क्लास नोट्स</h2>
           <p>हर दिन का टॉपिक और उसके नोट्स — जिस दिन का पढ़ना हो, उसी दिन पर जाएँ।</p>
         </div>
         <div class="day-list" id="scaler-notes-list"></div>
@@ -132,7 +133,7 @@
       </div>
     </section>
 
-    <section class="section" id="practice">
+    <section class="section course-panel" id="practice" data-panel="practice" hidden>
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">रोज़ का अभ्यास</span>
@@ -146,7 +147,7 @@
       </div>
     </section>
 
-    <section class="section section-alt" id="tests">
+    <section class="section section-alt course-panel" id="tests" data-panel="tests" hidden>
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">ऑनलाइन टेस्ट</span>
@@ -171,7 +172,7 @@
       </div>
     </section>
 
-    <section class="section" id="method">
+    <section class="section course-panel" id="method" data-panel="method" hidden>
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">पढ़ाने का तरीका</span>
@@ -199,7 +200,7 @@
       </div>
     </section>
 
-    <section class="section section-alt" id="batch">
+    <section class="section section-alt course-panel" id="batch" data-panel="batch" hidden>
       <div class="wrap">
         <div class="section-head">
           <span class="eyebrow">प्रवेश</span>
@@ -254,7 +255,7 @@
   <script src="assets/app.js" defer></script>
   <script>
     /* ---------------------------------------------------------------
-       दैनिक नोट्स और अभ्यास सेट की सूची
+       क्लास नोट्स और अभ्यास सेट की सूची
 
        नया दिन जोड़ने के लिए नीचे दी गई आख़िरी लाइन कॉपी करें,
        उससे पहले comma (,) लगाएँ और सिर्फ़ तारीख़ व टॉपिक बदल दें।
@@ -385,6 +386,45 @@
 
       renderList('scaler-notes-list', 'notes');
       renderList('scaler-practice-list', 'practice');
+    })();
+  </script>
+
+  <script>
+    /* Course page tabs — एक बार में सिर्फ़ एक भाग दिखे */
+    (function () {
+      "use strict";
+      var tabs = Array.prototype.slice.call(document.querySelectorAll(".course-tab"));
+      var panels = Array.prototype.slice.call(document.querySelectorAll(".course-panel"));
+      if (!tabs.length || !panels.length) return;
+
+      function show(id, push) {
+        var found = false;
+        panels.forEach(function (p) {
+          var on = p.getAttribute("data-panel") === id;
+          p.hidden = !on;
+          if (on) found = true;
+        });
+        if (!found) return;
+        tabs.forEach(function (t) {
+          var on = t.getAttribute("data-panel") === id;
+          t.classList.toggle("is-active", on);
+          t.setAttribute("aria-current", on ? "true" : "false");
+        });
+        if (push && window.history && history.replaceState) {
+          history.replaceState(null, "", "#" + id);
+        }
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function () {
+          show(t.getAttribute("data-panel"), true);
+          var bar = document.querySelector(".course-tabs");
+          if (bar) window.scrollTo({ top: bar.getBoundingClientRect().top + window.pageYOffset - 8, behavior: "smooth" });
+        });
+      });
+
+      var hash = (location.hash || "").replace("#", "");
+      if (hash && document.getElementById(hash)) show(hash, false);
     })();
   </script>
 </body>
