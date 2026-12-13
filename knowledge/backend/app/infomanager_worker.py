@@ -6,7 +6,6 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-from .security import admin_client
 
 TEAMS=("deduplication","classification","metadata","rights_provenance","quality_review","database_structuring")
 DOMAIN_KEYWORDS={
@@ -151,6 +150,7 @@ def main():
     parser.add_argument("--poll-seconds",type=float,default=5)
     parser.add_argument("--once",action="store_true")
     args=parser.parse_args()
+    from .security import admin_client
     from .security import admin_client
     client=admin_client()
     while True:
