@@ -78,6 +78,7 @@ begin
     'info_job_id',coalesce(row_new->>'info_job_id',row_old->>'info_job_id'),
     'team_name',coalesce(row_new->>'team_name',row_old->>'team_name'),
     'review_status',coalesce(row_new->>'review_status',row_old->>'review_status'),
+    'decision',coalesce(row_new->>'decision',row_old->>'decision'),
     'publication_status',coalesce(row_new->>'publication_status',row_old->>'publication_status'),
     'rights_status',coalesce(row_new->>'rights_status',row_old->>'rights_status'),
     'source_type',coalesce(row_new->>'source_type',row_old->>'source_type'),
@@ -112,8 +113,8 @@ do $trigger$
 declare t text;
 begin
   foreach t in array array[
-    'sources','source_catalog','documents','ingestion_jobs','knowledge_records',
-    'harvested_items','info_jobs','info_tasks','mobilization_jobs'
+    'domains','topics','sources','source_catalog','documents','ingestion_jobs','knowledge_records',
+    'record_topics','record_reviews','harvested_items','info_jobs','info_tasks','mobilization_jobs'
   ] loop
     execute format('drop trigger if exists admin_activity_audit on public.%I',t);
     execute format(
