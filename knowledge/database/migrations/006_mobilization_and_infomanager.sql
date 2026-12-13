@@ -180,7 +180,18 @@ begin
  from public.info_tasks t
  join public.info_jobs j on j.id=t.info_job_id
  where t.status='queued' and t.team_name=p_team_name
-   and j.status not in ('rejected','failed','needs_human_review','completed')
+   and j.status not in ('rejected','failed','completed')
+   and (
+     (p_team_name in ('deduplication','classification','metadata','rights_provenance'))
+     or (p_team_name='quality_review' and 4=(select count(*) from public.info_tasks pre
+          where pre.info_job_id=t.info_job_id
+            and pre.team_name in ('deduplication','classification','metadata','rights_provenance')
+            and pre.status in ('completed','needs_human_review')))
+     or (p_team_name='database_structuring' and exists (
+          select 1 from public.info_tasks q
+          where q.info_job_id=t.info_job_id and q.team_name='quality_review'
+            and q.status in ('completed','needs_human_review')))
+   )
  order by j.priority,t.created_at
  for update of t skip locked limit 1;
  if not found then return; end if;
