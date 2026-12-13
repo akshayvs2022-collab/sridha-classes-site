@@ -106,7 +106,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare picked public.mobilization_jobs%rowtype;
 begin
- select * into picked from public.mobilization_jobs j
+ select j.* into picked from public.mobilization_jobs j
  join public.source_catalog s on s.id=j.source_id
  where j.status='queued' and s.enabled
    and (j.next_attempt_at is null or j.next_attempt_at<=now())
@@ -123,30 +123,35 @@ begin
 end;
 $$;
 
-create or replace function public.claim_next_info_job(team_name text)
-returns table(job_id uuid,harvested_item_id uuid,title text,description text,content_text text,metadata jsonb,canonical_url text,rights_status text,license text,collection_mode text,content_sha256 text)
+create or replace function public.claim_next_info_task(team_name text)
+returns table(task_id uuid,info_job_id uuid,harvested_item_id uuid,task_team text,title text,description text,content_text text,metadata jsonb,canonical_url text,rights_status text,license text,collection_mode text,content_sha256 text)
 language plpgsql security definer set search_path = ''
 as $$
-declare picked public.info_jobs%rowtype;
+declare picked public.info_tasks%rowtype;
 begin
- select * into picked from public.info_jobs
- where status='queued'
- order by priority,created_at
- for update skip locked limit 1;
+ select t.* into picked
+ from public.info_tasks t
+ join public.info_jobs j on j.id=t.info_job_id
+ where t.status='queued' and t.team_name=team_name
+   and j.status not in ('rejected','failed','needs_human_review','completed')
+ order by j.priority,t.created_at
+ for update of t skip locked limit 1;
  if not found then return; end if;
+ update public.info_tasks set status='processing',started_at=now() where id=picked.id;
  update public.info_jobs set status='processing',assigned_team=team_name,
-   attempt_count=attempt_count+1,started_at=now() where id=picked.id;
- update public.harvested_items set status='processing' where id=picked.harvested_item_id;
+   attempt_count=attempt_count+1,started_at=coalesce(started_at,now()) where id=picked.info_job_id;
  return query
- select picked.id,h.id,h.title,h.description,h.content_text,h.metadata,h.canonical_url,
-        h.rights_status,h.license,h.collection_mode,h.content_sha256
- from public.harvested_items h where h.id=picked.harvested_item_id;
+ select picked.id,j.id,h.id,picked.team_name,h.title,h.description,h.content_text,h.metadata,
+        h.canonical_url,h.rights_status,h.license,h.collection_mode,h.content_sha256
+ from public.info_jobs j
+ join public.harvested_items h on h.id=j.harvested_item_id
+ where j.id=picked.info_job_id;
 end;
 $$;
 
 revoke all on function public.claim_next_mobilization_job(text) from public,anon,authenticated;
-revoke all on function public.claim_next_info_job(text) from public,anon,authenticated;
+revoke all on function public.claim_next_info_task(text) from public,anon,authenticated;
 grant execute on function public.claim_next_mobilization_job(text) to service_role;
-grant execute on function public.claim_next_info_job(text) to service_role;
+grant execute on function public.claim_next_info_task(text) to service_role;
 
 commit;
