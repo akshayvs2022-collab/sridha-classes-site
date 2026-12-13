@@ -3,7 +3,7 @@ import argparse,json,tempfile,time
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from .security import admin_client
-from .worker_telemetry import new_worker_id, heartbeat, mark_stopped
+from .worker_telemetry import new_worker_id, heartbeat, mark_stopped, recover_if_due
 from .config import settings
 from knowledge.ingestion.extractors import extract
 from knowledge.ingestion.pipeline import clean
@@ -59,6 +59,7 @@ def main():
     heartbeat(client,worker_id,"document_ingestion","starting")
     try:
         while True:
+            recover_if_due(client)
             worked=process_one(client,args.ocr,worker_id)
             if args.once: break
             if not worked: time.sleep(max(1,args.poll_seconds))
