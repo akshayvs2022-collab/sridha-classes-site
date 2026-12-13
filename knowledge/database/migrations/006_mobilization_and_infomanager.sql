@@ -150,7 +150,7 @@ grant execute on function public.enqueue_due_mobilization_jobs() to service_role
 create or replace function public.claim_next_mobilization_job(worker_name text)
 returns table(job_id uuid,source_id uuid,source_name text,base_url text,allowed_host text,collection_method text,rights_policy text,rate_limit_seconds integer,attempt_count integer,max_attempts integer)
 language plpgsql security definer set search_path = ''
-as $func$$
+as $func$
 declare picked public.mobilization_jobs%rowtype;
 begin
  select j.* into picked from public.mobilization_jobs j
@@ -173,7 +173,7 @@ $$;
 create or replace function public.claim_next_info_task(p_team_name text)
 returns table(task_id uuid,info_job_id uuid,harvested_item_id uuid,task_team text,title text,description text,content_text text,metadata jsonb,canonical_url text,rights_status text,license text,collection_mode text,content_sha256 text)
 language plpgsql security definer set search_path = ''
-as $func$$
+as $func$
 declare picked public.info_tasks%rowtype;
 begin
  select t.* into picked
