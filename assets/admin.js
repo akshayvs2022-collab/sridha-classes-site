@@ -11,7 +11,7 @@ function empty(target,count,text){$(target).replaceChildren();row(target,Array(c
 function date(v){if(!v)return "—";var d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleString()}
 function stats(target,groups){var root=$(target);root.replaceChildren();groups.forEach(function(g){var box=document.createElement("div");box.className="stat";var strong=document.createElement("strong");strong.textContent=String(g.value??0);var span=document.createElement("span");span.textContent=g.label;box.append(strong,span);root.appendChild(box)})}
 function configured(){return !!(cfg.SUPABASE_URL&&cfg.SUPABASE_ANON_KEY&&cfg.API_BASE_URL&&window.supabase&&window.supabase.createClient)}
-function api(path){return fetch(cfg.API_BASE_URL.replace(/\/$/,"")+path,{headers:{Authorization:"Bearer "+session.access_token,Accept:"application/json"}}).then(async function(r){var data=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(data.detail||("API request failed ("+r.status+")"));return data})}
+function api(path,options){options=options||{};options.headers=Object.assign({Authorization:"Bearer "+session.access_token,Accept:"application/json"},options.headers||{});return fetch(cfg.API_BASE_URL.replace(/\/$/,"")+path,options).then(async function(r){var data=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(data.detail||("API request failed ("+r.status+")"));return data})}
 async function loadDashboard(){
  message("dashboard-message","Loading dashboard…");
  try{
@@ -47,6 +47,7 @@ document.addEventListener("DOMContentLoaded",function(){
  client.auth.onAuthStateChange(function(_event,s){signedIn(s)});
  $("login-form").addEventListener("submit",async function(e){e.preventDefault();var btn=this.querySelector("button");btn.disabled=true;message("login-message","Signing in…");try{var result=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(result.error)throw result.error;signedIn(result.data.session);message("login-message","") }catch(err){message("login-message",err.message||"Sign-in failed",true)}finally{btn.disabled=false}});
  $("logout-btn").addEventListener("click",async function(){await client.auth.signOut();signedIn(null)});
+ $("recover-btn").addEventListener("click",async function(){var btn=this;if(!window.confirm("Recover jobs whose workers have had no heartbeat for at least 15 minutes? Active jobs will not be touched."))return;btn.disabled=true;message("dashboard-message","Checking stale jobs and recovering eligible work…");try{var result=await api("/api/v1/admin/observability/recover-stale",{method:"POST"});message("dashboard-message","Recovery complete: "+JSON.stringify(result.recovery));await loadDashboard()}catch(err){message("dashboard-message",err.message,true)}finally{btn.disabled=false}});
  $("refresh-btn").addEventListener("click",loadDashboard);
 });
 })();
