@@ -9,6 +9,7 @@ from .review import router as review_router
 from .publish import router as publish_router
 from .jobs import router as jobs_router
 from .health import router as health_router
+from .observability import router as observability_router
 
 app=FastAPI(title="SRIDHA CLASSES Knowledge API",version="0.1.1")
 origins=[x.strip() for x in settings.cors_origins.split(",") if x.strip()]
@@ -116,3 +117,4 @@ app.include_router(review_router)
 app.include_router(publish_router)
 app.include_router(jobs_router)
 app.include_router(health_router)
+app.include_router(observability_router)
