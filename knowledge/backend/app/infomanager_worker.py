@@ -6,6 +6,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from .worker_security import redact_text
+from .worker_telemetry import new_worker_id, heartbeat, mark_stopped
 
 
 TEAMS=("deduplication","classification","metadata","rights_provenance","quality_review","database_structuring")
@@ -141,10 +142,14 @@ def process_task(client,team,task):
                 client.table("harvested_items").update({"status":"needs_review" if quality.get("quality")!="metadata_ready" else "accepted"}).eq("id",item_id).execute()
     return status,output,notes
 
-def process_one(client,team):
+def process_one(client,team,worker_id=None):
+    worker_id=worker_id or new_worker_id("info-"+team)
     claimed=client.rpc("claim_next_info_task",{"p_team_name":team}).execute().data or []
-    if not claimed: return False
+    if not claimed:
+        heartbeat(client,worker_id,"infomanager","idle",team_name=team)
+        return False
     task=claimed[0]
+    heartbeat(client,worker_id,"infomanager","busy",team_name=team,task_id=task.get("task_id"),job_id=task.get("info_job_id"))
     try:
         status,output,notes=process_task(client,team,task)
         client.table("info_tasks").update({"status":status,"output":output,"notes":notes,"completed_at":now()}).eq("id",task["task_id"]).execute()
@@ -160,6 +165,7 @@ def process_one(client,team):
         terminal=("completed","needs_human_review","rejected","failed","skipped")
         if all(x["status"] in terminal for x in remaining):
             client.table("info_jobs").update({"status":"needs_human_review","completed_at":now(),"result_report":{"tasks":remaining}}).eq("id",task["info_job_id"]).execute()
+    heartbeat(client,worker_id,"infomanager","idle",team_name=team)
     return True
 
 def main():
@@ -170,9 +176,14 @@ def main():
     args=parser.parse_args()
     from .security import admin_client
     client=admin_client()
-    while True:
-        worked=process_one(client,args.team)
-        if args.once: break
-        if not worked: time.sleep(max(1,args.poll_seconds))
+    worker_id=new_worker_id("info-"+args.team)
+    heartbeat(client,worker_id,"infomanager","starting",team_name=args.team)
+    try:
+        while True:
+            worked=process_one(client,args.team,worker_id)
+            if args.once: break
+            if not worked: time.sleep(max(1,args.poll_seconds))
+    finally:
+        mark_stopped(client,worker_id,"infomanager",team_name=args.team)
 
 if __name__=="__main__": main()
