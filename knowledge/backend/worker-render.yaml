@@ -1,0 +1,16 @@
+services:
+  - type: worker
+    name: sridha-knowledge-worker
+    runtime: docker
+    dockerfilePath: ./knowledge/backend/worker.Dockerfile
+    dockerContext: .
+    plan: starter
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: KNOWLEDGE_STORAGE_BUCKET
+        value: knowledge-source-files
