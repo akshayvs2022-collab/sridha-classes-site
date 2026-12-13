@@ -1,0 +1,51 @@
+name: Supabase migration guard
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/supabase-migrations.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/supabase-migrations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate migration filenames, uniqueness and ordering
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+
+          folder = Path("supabase/migrations")
+          files = sorted(folder.glob("*.sql"))
+          if not files:
+              raise SystemExit("No SQL migrations found in supabase/migrations")
+
+          versions = []
+          for path in files:
+              match = re.fullmatch(r"(\d{14})_[a-z0-9_]+\.sql", path.name)
+              if not match:
+                  raise SystemExit(f"Invalid migration filename: {path.name}")
+              version = match.group(1)
+              if version in versions:
+                  raise SystemExit(f"Duplicate migration version: {version}")
+              if not path.read_text(encoding="utf-8").strip():
+                  raise SystemExit(f"Empty migration file: {path}")
+              versions.append(version)
+
+          if versions != sorted(versions):
+              raise SystemExit("Migration versions are not in ascending order")
+
+          print(f"Validated {len(files)} timestamped SQL migrations.")
+          PY
