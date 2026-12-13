@@ -16,19 +16,19 @@ async function loadDashboard(){
  if(!cfg.API_BASE_URL){message("dashboard-message","Admin login is connected to Supabase. The live Knowledge API is not deployed yet; operational data will appear after backend deployment.");return}
  message("dashboard-message","Loading dashboard…");
  try{
-  var data=await Promise.all([api("/api/v1/admin/observability/overview"),api("/api/v1/admin/observability/records?limit=50"),api("/api/v1/admin/observability/activity?limit=50"),api("/api/v1/admin/observability/workers"),api("/api/v1/admin/records/queue?limit=50")]);
-  var o=data[0],r=data[1],a=data[2],w=data[3],q=data[4];
+  var data=await Promise.all([api("/api/v1/admin/observability/overview"),api("/api/v1/admin/observability/records?limit=50"),api("/api/v1/admin/observability/activity?limit=50"),api("/api/v1/admin/observability/workers"),api("/api/v1/admin/records/queue?limit=50"),api("/api/v1/admin/me")]);
+  var o=data[0],r=data[1],a=data[2],w=data[3],q=data[4],identity=data[5];
   empty("review-body",5,"No records awaiting review");
   q.items.forEach(function(x){
    var tr=document.createElement("tr");
    [x.title,x.domain_id,x.review_status,x.publication_status].forEach(function(v){tr.appendChild(cell(v))});
    var td=document.createElement("td");
-   if(x.review_status!=="verified"){
+   if(x.review_status!=="verified"&&(identity.role==="admin"||identity.role==="reviewer")){
     var verify=document.createElement("button");verify.type="button";verify.className="btn btn-quiet";verify.textContent="Verify";
     verify.addEventListener("click",async function(){verify.disabled=true;try{await api("/api/v1/admin/records/"+encodeURIComponent(x.id)+"/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision:"verified",notes:"Human review completed in admin dashboard."})});message("review-message","Record verified: "+x.id);await loadDashboard()}catch(e){message("review-message",e.message,true);verify.disabled=false}});
     td.appendChild(verify);
    }
-   if(x.review_status==="verified"&&session&&session.user){
+   if(x.review_status==="verified"&&identity.role==="admin"){
     var publish=document.createElement("button");publish.type="button";publish.className="btn btn-primary";publish.textContent="Publish";
     publish.addEventListener("click",async function(){if(!window.confirm("Publish this verified record for public reading?"))return;publish.disabled=true;try{await api("/api/v1/admin/records/"+encodeURIComponent(x.id)+"/publish",{method:"POST"});message("review-message","Record published: "+x.id);await loadDashboard()}catch(e){message("review-message",e.message,true);publish.disabled=false}});
     td.appendChild(publish);
