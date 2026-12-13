@@ -8,7 +8,9 @@ alter table public.ingestion_jobs
 create index if not exists ingestion_jobs_retry_idx
   on public.ingestion_jobs(status, next_attempt_at, created_at);
 
-create or replace function public.claim_next_ingestion_job()
+drop function if exists public.claim_next_ingestion_job();
+
+create function public.claim_next_ingestion_job()
 returns table(
   job_id uuid,
   document_id uuid,
