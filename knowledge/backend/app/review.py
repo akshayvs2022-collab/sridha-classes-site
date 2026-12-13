@@ -1,5 +1,6 @@
 """Human review workflow helpers. All mutations require reviewer/admin authorization."""
 from fastapi import APIRouter, Depends, HTTPException
+from datetime import datetime, timezone
 from pydantic import BaseModel, Field
 from .security import require_staff, admin_client
 
@@ -23,7 +24,7 @@ def review_record(record_id:str,body:ReviewDecision,staff=Depends(require_staff)
     record=client.table("knowledge_records").select("id,review_status,publication_status").eq("id",record_id).maybe_single().execute().data
     if not record: raise HTTPException(status_code=404,detail="Record not found")
     if body.decision=="verified":
-        patch={"review_status":"verified","reviewer_id":staff["id"],"reviewed_at":"now()","review_notes":body.notes}
+        patch={"review_status":"verified","reviewer_id":staff["id"],"reviewed_at":datetime.now(timezone.utc).isoformat(),"review_notes":body.notes}
     else:
         patch={"review_status":body.decision,"reviewer_id":staff["id"],"reviewed_at":"now()","review_notes":body.notes,"publication_status":"draft"}
     client.table("knowledge_records").update(patch).eq("id",record_id).execute()
