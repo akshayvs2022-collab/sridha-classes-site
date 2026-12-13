@@ -1,0 +1,90 @@
+name: SRIDHA GitHub to Grafana monitoring
+
+on:
+  workflow_run:
+    workflows:
+      - Knowledge platform CI
+      - SRIDHA Knowledge Batch
+      - Supabase migration guard
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish-run-event:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate Grafana secrets
+        env:
+          GRAFANA_LOKI_URL: ${{ secrets.GRAFANA_LOKI_URL }}
+          GRAFANA_LOKI_USER: ${{ secrets.GRAFANA_LOKI_USER }}
+          GRAFANA_LOKI_TOKEN: ${{ secrets.GRAFANA_LOKI_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GRAFANA_LOKI_URL"
+          test -n "$GRAFANA_LOKI_USER"
+          test -n "$GRAFANA_LOKI_TOKEN"
+
+      - name: Send completed workflow event to Grafana Loki
+        env:
+          GRAFANA_LOKI_URL: ${{ secrets.GRAFANA_LOKI_URL }}
+          GRAFANA_LOKI_USER: ${{ secrets.GRAFANA_LOKI_USER }}
+          GRAFANA_LOKI_TOKEN: ${{ secrets.GRAFANA_LOKI_TOKEN }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.id }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HTML_URL: ${{ github.event.workflow_run.html_url }}
+          CREATED_AT: ${{ github.event.workflow_run.created_at }}
+          UPDATED_AT: ${{ github.event.workflow_run.updated_at }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_url="${GRAFANA_LOKI_URL%/}"
+          if [[ "$base_url" == */loki/api/v1/push ]]; then
+            push_url="$base_url"
+          else
+            push_url="$base_url/loki/api/v1/push"
+          fi
+
+          created_ns="$(date -u -d "$CREATED_AT" +%s%N)"
+          updated_ns="$(date -u -d "$UPDATED_AT" +%s%N)"
+          duration_seconds="$(( ($(date -u -d "$UPDATED_AT" +%s) - $(date -u -d "$CREATED_AT" +%s)) ))"
+          line="$(jq -cn \
+            --arg workflow "$WORKFLOW_NAME" \
+            --arg conclusion "$CONCLUSION" \
+            --arg branch "$EVENT_BRANCH" \
+            --arg sha "$HEAD_SHA" \
+            --arg run_url "$HTML_URL" \
+            --arg run_id "$WORKFLOW_ID" \
+            --arg run_number "$RUN_NUMBER" \
+            --arg attempt "$RUN_ATTEMPT" \
+            --arg duration "$duration_seconds" \
+            '{event:"github_workflow_completed",workflow:$workflow,conclusion:$conclusion,branch:$branch,commit:$sha,run_id:$run_id,run_number:$run_number,attempt:$attempt,duration_seconds:$duration,run_url:$run_url}')"
+
+          jq -n \
+            --arg ts "$updated_ns" \
+            --arg line "$line" \
+            '{
+              streams: [{
+                stream: {
+                  job: "github-actions",
+                  repository: "akshayvs2022-collab/sridha-classes-site",
+                  workflow: "sridha-automation"
+                },
+                values: [[$ts, $line]]
+              }]
+            }' > /tmp/loki-payload.json
+
+          curl --fail --silent --show-error \
+            --user "$GRAFANA_LOKI_USER:$GRAFANA_LOKI_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @/tmp/loki-payload.json \
+            "$push_url"
+          echo "Workflow event delivered to Grafana Loki."
