@@ -4,6 +4,7 @@ import ipaddress
 import json
 import socket
 import time
+from .worker_security import ephemeral_worker_id, redact_text
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -165,14 +166,14 @@ def process_one(client,worker_name):
         maximum=int(job.get("max_attempts") or 3)
         retry=attempt<maximum
         delay=min(3600,60*(2**(attempt-1)))
-        client.table("mobilization_jobs").update({"status":"queued" if retry else "failed","error_detail":[{"type":type(exc).__name__,"message":str(exc)[:1000],"attempt":attempt}],"next_attempt_at":(now+timedelta(seconds=delay)).isoformat() if retry else None,"completed_at":None if retry else now.isoformat()}).eq("id",job_id).execute()
+        client.table("mobilization_jobs").update({"status":"queued" if retry else "failed","error_detail":[{"type":type(exc).__name__,"message":redact_text(exc,1000),"attempt":attempt}],"next_attempt_at":(now+timedelta(seconds=delay)).isoformat() if retry else None,"completed_at":None if retry else now.isoformat()}).eq("id",job_id).execute()
     return True
 
 def main():
     parser=argparse.ArgumentParser(description="SRIDHA CLASSES approved-source mobilization worker")
     parser.add_argument("--poll-seconds",type=float,default=10)
     parser.add_argument("--once",action="store_true")
-    parser.add_argument("--worker-name",default="mobilizer-1")
+    parser.add_argument("--worker-name",default=ephemeral_worker_id("mobilizer"))
     args=parser.parse_args()
     from .security import admin_client
     client=admin_client()
