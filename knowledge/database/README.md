@@ -14,6 +14,9 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 8. migrations/008_worker_heartbeats.sql — private worker heartbeat registry and retention function.
 9. migrations/009_worker_failure_recovery.sql — stale processing-job recovery, bounded retries and lease-expiry handling.
 10. migrations/010_worker_reliability_v2.sql — bounded InfoManager task retries and source scheduling updates limited to newly terminal recovery failures.
+11. migrations/011_lock_down_infomanager_trigger_rpc.sql — prevents direct RPC invocation of the trigger-only queue function.
+12. migrations/012_replace_security_definer_role_helper.sql — removes the exposed SECURITY DEFINER role-check RPC and uses RLS-aware predicates.
+13. migrations/013_optimize_public_and_staff_read_policies.sql — removes overlapping public/staff SELECT policies.
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
@@ -68,3 +71,14 @@ Migrations and application code are committed, but SQL must still be executed ma
 - InfoManager processing exceptions are requeued while attempts remain; exhausted tasks become failed and the InfoManager job is routed to human review.
 - Stale mobilization recovery now advances a source schedule only when a job becomes terminal during that recovery call, not because of historical lease-expired failures.
 - Apply migration 010 after migration 009. These changes are committed code only until the SQL is run in Supabase and updated workers are deployed.
+
+
+## Live Supabase verification (2026-12-13)
+- Project `sridha-knowledge-house` is active and connected.
+- Migrations 001–013 are recorded in Supabase migration history.
+- Public schema has 16 tables; RLS is enabled on all 16.
+- Seeded taxonomy: 13 domain rows (12 subject domains plus the unclassified holding domain) and 87 topics.
+- Private Storage bucket `knowledge-source-files` exists with a 50 MiB limit and PDF/DOCX/TXT/Markdown MIME allow-list.
+- Supabase security, performance and health advisors returned no warning-level findings after migrations 011–013.
+- No administrator role is assigned yet; `user_roles` currently has zero rows. Create an Auth user and bootstrap the first admin before using the staff dashboard/API.
+- Backend API and worker services have not yet been deployed or connected to this project.
