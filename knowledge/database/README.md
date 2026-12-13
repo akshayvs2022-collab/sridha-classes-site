@@ -18,6 +18,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 12. migrations/012_replace_security_definer_role_helper.sql — removes the exposed SECURITY DEFINER role-check RPC and uses RLS-aware predicates.
 13. migrations/013_optimize_public_and_staff_read_policies.sql — removes overlapping public/staff SELECT policies.
 14. migrations/014_public_domain_catalogue_grant.sql — grants anonymous/authenticated SELECT on the public subject taxonomy; the existing RLS policy still controls row visibility.
+15. migrations/015_shared_learning_research_community.sql — shared profiles, courses, lessons, enrolments, progress, AI learning session storage, research submissions and moderated community tables with ownership-based RLS.
 Live application: migrations 001–014 have been applied and verified in the connected Supabase project. The private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
@@ -49,7 +50,7 @@ The API and worker are in knowledge/backend. See backend/README.md and backend/W
 - Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.
 
 ## Current status
-Database migrations and storage are live and verified in Supabase. The FastAPI service and background workers are not deployed; admin dashboard operations and document processing remain unavailable until a backend execution environment is configured and health-checked.
+Database migrations and storage are live and verified in Supabase. The FastAPI service and background workers are not deployed; admin dashboard operations and document processing remain unavailable until a backend execution environment is configured and health-checked. The new division tables are live, but browser workflows and AI provider integration still require completion and end-to-end testing.
 
 ## Worker Failure Recovery
 - Migration 009 adds a service-role-only recovery function for jobs left in `processing` after a worker stops reporting.
@@ -82,8 +83,8 @@ Database migrations and storage are live and verified in Supabase. The FastAPI s
 
 ## Live Supabase verification (2026-12-13)
 - Project `sridha-knowledge-house` is active and connected.
-- Migrations 001–014 are recorded in Supabase migration history, including the public domain catalogue grant.
-- Public schema has 16 tables; RLS is enabled on all 16.
+- Migrations 001–015 are recorded in Supabase migration history, including the public domain catalogue grant and shared learning/research/community schema.
+- Public schema has 27 tables; RLS is enabled on all 27.
 - Seeded taxonomy: 13 domain rows (12 subject domains plus the unclassified holding domain) and 87 topics.
 - Private Storage bucket `knowledge-source-files` exists with a 50 MiB limit and PDF/DOCX/TXT/Markdown MIME allow-list.
 - One Supabase Auth user exists and has the admin role assigned in `public.user_roles`.
