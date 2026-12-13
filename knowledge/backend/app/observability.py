@@ -39,6 +39,21 @@ def overview(staff=Depends(require_staff)):
     except Exception:
         raise HTTPException(status_code=503,detail="Admin activity tables or pipeline migrations are not available yet")
 
+@router.get("/workers")
+def workers(staff=Depends(require_staff)):
+    _admin(staff)
+    try:
+        rows=admin_client().table("worker_heartbeats").select("worker_id,worker_type,team_name,status,current_task_id,current_job_id,process_started_at,last_seen_at,details").order("last_seen_at",desc=True).limit(200).execute().data or []
+        from datetime import datetime,timezone,timedelta
+        now=datetime.now(timezone.utc)
+        for item in rows:
+            try: seen=datetime.fromisoformat(item["last_seen_at"].replace("Z","+00:00"))
+            except Exception: seen=now-timedelta(days=1)
+            item["stale"]=(now-seen)>timedelta(seconds=90) and item.get("status") not in ("stopped",)
+        return {"items":rows}
+    except Exception:
+        raise HTTPException(status_code=503,detail="Worker registry unavailable; apply migration 008 and restart workers")
+
 @router.get("/records")
 def records(limit:int=Query(default=50,ge=1,le=200),staff=Depends(require_staff)):
     _admin(staff)
