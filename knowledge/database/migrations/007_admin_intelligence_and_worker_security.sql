@@ -51,7 +51,7 @@ begin
 
   entity_key := coalesce(row_new->>'id',row_old->>'id');
   if TG_TABLE_NAME='knowledge_records' then entity_key:=coalesce(row_new->>'id',row_old->>'id'); end if;
-  entity_title := left(coalesce(row_new->>'title',row_old->>'title',row_new->>'name',row_old->>'name',entity_key,'record'),240);
+  entity_title := left(coalesce(row_new->>'title',row_old->>'title',row_new->>'name',row_old->>'name',row_new->>'original_filename',row_old->>'original_filename',entity_key,'record'),240);
   state_new := coalesce(row_new->>'status',row_new->>'processing_status',row_new->>'review_status',row_new->>'publication_status');
   state_old := coalesce(row_old->>'status',row_old->>'processing_status',row_old->>'review_status',row_old->>'publication_status');
 
@@ -64,7 +64,7 @@ begin
   actor_type := case
     when actor is not null and public.has_platform_role(array['admin']) then 'admin'
     when actor is not null then 'staff'
-    else 'worker'
+    else 'system'
   end;
 
   -- Deliberately allow-list operational metadata only. Never copy document bodies,
@@ -80,6 +80,11 @@ begin
     'review_status',coalesce(row_new->>'review_status',row_old->>'review_status'),
     'publication_status',coalesce(row_new->>'publication_status',row_old->>'publication_status'),
     'rights_status',coalesce(row_new->>'rights_status',row_old->>'rights_status'),
+    'source_type',coalesce(row_new->>'source_type',row_old->>'source_type'),
+    'source_kind',coalesce(row_new->>'source_kind',row_old->>'source_kind'),
+    'collection_method',coalesce(row_new->>'collection_method',row_old->>'collection_method'),
+    'collection_mode',coalesce(row_new->>'collection_mode',row_old->>'collection_mode'),
+    'original_filename',coalesce(row_new->>'original_filename',row_old->>'original_filename'),
     'title',entity_title
   ));
 
@@ -107,7 +112,7 @@ do $trigger$
 declare t text;
 begin
   foreach t in array array[
-    'sources','documents','ingestion_jobs','knowledge_records',
+    'sources','source_catalog','documents','ingestion_jobs','knowledge_records',
     'harvested_items','info_jobs','info_tasks','mobilization_jobs'
   ] loop
     execute format('drop trigger if exists admin_activity_audit on public.%I',t);
