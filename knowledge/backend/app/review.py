@@ -12,8 +12,8 @@ class ReviewDecision(BaseModel):
 
 @router.get("/queue")
 def review_queue(limit:int=50,staff=Depends(require_staff)):
-    if staff["role"] not in ("admin","reviewer"):
-        raise HTTPException(status_code=403,detail="Reviewer role required")
+    # Editors may view the queue in the shared dashboard; only reviewers/admins
+    # can submit review decisions (enforced separately below).
     if limit<1 or limit>100:
         raise HTTPException(status_code=422,detail="Limit must be 1-100")
     rows=admin_client().table("knowledge_records").select("id,title,summary,domain_id,document_id,page_number,review_status,publication_status,created_at").in_("review_status",["unreviewed","in_review","needs_correction"]).order("created_at").limit(limit).execute().data
