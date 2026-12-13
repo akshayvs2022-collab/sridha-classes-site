@@ -26,10 +26,10 @@ def _validate_file(suffix:str,raw:bytes)->str:
         if not raw.startswith(b"%PDF-"):
             raise HTTPException(status_code=415,detail="File content is not a valid PDF")
     elif suffix=="docx":
-        if not raw.startswith(b"PK\\x03\\x04") or b"[Content_Types].xml" not in raw[:200000]:
+        if not raw.startswith(b"PK\x03\x04") or b"[Content_Types].xml" not in raw[:200000]:
             raise HTTPException(status_code=415,detail="File content is not a valid DOCX")
     else:
-        if b"\\x00" in raw:
+        if b"\x00" in raw:
             raise HTTPException(status_code=415,detail="Text files must not contain binary data")
         try:
             raw.decode("utf-8-sig")
