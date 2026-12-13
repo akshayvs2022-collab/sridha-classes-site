@@ -3,15 +3,20 @@ import argparse,json,tempfile,time
 from datetime import datetime,timezone,timedelta
 from pathlib import Path
 from .security import admin_client
+from .worker_telemetry import new_worker_id, heartbeat, mark_stopped
 from .config import settings
 from knowledge.ingestion.extractors import extract
 from knowledge.ingestion.pipeline import clean
 
-def process_one(client,ocr=False):
+def process_one(client,ocr=False,worker_id=None):
+    worker_id=worker_id or new_worker_id("document")
     claimed=client.rpc("claim_next_ingestion_job",{}).execute().data or []
-    if not claimed: return False
+    if not claimed:
+        heartbeat(client,worker_id,"document_ingestion","idle")
+        return False
     job=claimed[0]
     job_id=str(job["job_id"]); document_id=str(job["document_id"])
+    heartbeat(client,worker_id,"document_ingestion","busy",task_id=document_id,job_id=job_id)
     attempt=int(job.get("attempt_count") or 1)
     max_attempts=int(job.get("max_attempts") or 3)
     try:
@@ -41,6 +46,7 @@ def process_one(client,ocr=False):
         detail=[{"type":type(exc).__name__,"message":str(exc)[:1000],"attempt":attempt,"retry_in_seconds":delay if retry else None}]
         client.table("ingestion_jobs").update({"status":"queued" if retry else "failed","error_detail":detail,"completed_at":None if retry else now.isoformat(),"next_attempt_at":(now+timedelta(seconds=delay)).isoformat() if retry else None}).eq("id",job_id).execute()
         client.table("documents").update({"processing_status":"queued" if retry else "failed"}).eq("id",document_id).execute()
+    heartbeat(client,worker_id,"document_ingestion","idle")
     return True
 
 def main():
@@ -49,9 +55,14 @@ def main():
     parser.add_argument("--once",action="store_true")
     parser.add_argument("--ocr",action="store_true")
     args=parser.parse_args(); client=admin_client()
-    while True:
-        worked=process_one(client,args.ocr)
-        if args.once: break
-        if not worked: time.sleep(max(1,args.poll_seconds))
+    worker_id=new_worker_id("document")
+    heartbeat(client,worker_id,"document_ingestion","starting")
+    try:
+        while True:
+            worked=process_one(client,args.ocr,worker_id)
+            if args.once: break
+            if not worked: time.sleep(max(1,args.poll_seconds))
+    finally:
+        mark_stopped(client,worker_id,"document_ingestion")
 
 if __name__=="__main__": main()
