@@ -79,6 +79,6 @@ Migrations and application code are committed, but SQL must still be executed ma
 - Public schema has 16 tables; RLS is enabled on all 16.
 - Seeded taxonomy: 13 domain rows (12 subject domains plus the unclassified holding domain) and 87 topics.
 - Private Storage bucket `knowledge-source-files` exists with a 50 MiB limit and PDF/DOCX/TXT/Markdown MIME allow-list.
-- Supabase security, performance and health advisors returned no warning-level findings after migrations 011–013.
-- No administrator role is assigned yet; `user_roles` currently has zero rows. Create an Auth user and bootstrap the first admin before using the staff dashboard/API.
-- Backend API and worker services have not yet been deployed or connected to this project.
+- One Supabase Auth user exists and has the admin role assigned in `public.user_roles`.
+- Latest Supabase advisor audit reported one remaining warning: leaked-password protection is disabled. Enable it in Dashboard → Authentication → Settings → Password Security. Do not treat the audit as fully clean until this is enabled and rechecked.
+- Backend API and worker services are not deployed. The admin browser can authenticate, but dashboard data, uploads and processing remain unavailable until the API is deployed and configured. A GitHub commit does not deploy services.
