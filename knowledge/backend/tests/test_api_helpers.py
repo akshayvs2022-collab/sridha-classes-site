@@ -1,7 +1,6 @@
 import hashlib
 import unittest
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 from io import BytesIO
 from fastapi import HTTPException
@@ -25,7 +24,7 @@ class ApiValidationTests(unittest.TestCase):
         self.assertGreater(limit+1,50*1024*1024)
 
     def test_pdf_signature(self):
-        self.assertEqual(validate_upload("book.pdf",b"%PDF-1.7\\nbody"),"application/pdf")
+        self.assertEqual(validate_upload("book.pdf",b"%PDF-1.7\nbody"),"application/pdf")
         with self.assertRaises(HTTPException):
             validate_upload("book.pdf",b"not a pdf")
 
@@ -36,14 +35,14 @@ class ApiValidationTests(unittest.TestCase):
             archive.writestr("word/document.xml","<document/>")
         self.assertIn("officedocument",validate_upload("notes.docx",buffer.getvalue()))
         with self.assertRaises(HTTPException):
-            validate_upload("notes.docx",b"PK\\x03\\x04fake")
+            validate_upload("notes.docx",b"PK\x03\x04fake")
 
     def test_text_requires_utf8_and_no_nul(self):
         self.assertEqual(validate_upload("notes.txt","हिंदी notes".encode()),"text/plain")
         with self.assertRaises(HTTPException):
-            validate_upload("notes.txt",b"bad\\xff")
+            validate_upload("notes.txt",b"bad\xff")
         with self.assertRaises(HTTPException):
-            validate_upload("notes.md",b"binary\\x00data")
+            validate_upload("notes.md",b"binary\x00data")
 
     def test_unknown_extension_rejected(self):
         with self.assertRaises(HTTPException):
