@@ -1,5 +1,5 @@
 import unittest
-from knowledge.backend.app.infomanager_worker import TEAMS,stable_hash,norm,DOMAIN_KEYWORDS
+from knowledge.backend.app.infomanager_worker import TEAMS,stable_hash,norm,DOMAIN_KEYWORDS,classify_text
 
 class InfoManagerUnitTests(unittest.TestCase):
     def test_all_six_specialist_teams_exist(self):
@@ -20,6 +20,20 @@ class InfoManagerUnitTests(unittest.TestCase):
         self.assertIn("natural-sciences",DOMAIN_KEYWORDS)
         self.assertIn("history-civilizations",DOMAIN_KEYWORDS)
         self.assertEqual(len(DOMAIN_KEYWORDS),12)
+
+    def test_hindi_classification_detects_mathematics(self):
+        result=classify_text("बीजगणित और गणित के समीकरण")
+        self.assertEqual(result["domain_id"],"mathematics")
+        self.assertFalse(result["needs_human_review"])
+
+    def test_ambiguous_or_unknown_text_goes_to_human_review(self):
+        result=classify_text("A general note with no subject evidence")
+        self.assertIsNone(result["domain_id"])
+        self.assertTrue(result["needs_human_review"])
+
+    def test_competing_domains_are_not_forced_into_one_label(self):
+        result=classify_text("History and mathematics research")
+        self.assertTrue(result["needs_human_review"])
 
 if __name__=="__main__":
     unittest.main()
