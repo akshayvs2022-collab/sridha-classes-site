@@ -13,6 +13,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 7. migrations/007_admin_intelligence_and_worker_security.sql — administrator audit feed and activity triggers.
 8. migrations/008_worker_heartbeats.sql — private worker heartbeat registry and retention function.
 9. migrations/009_worker_failure_recovery.sql — stale processing-job recovery, bounded retries and lease-expiry handling.
+10. migrations/010_worker_reliability_v2.sql — bounded InfoManager task retries and source scheduling updates limited to newly terminal recovery failures.
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
@@ -60,3 +61,10 @@ Migrations and application code are committed, but SQL must still be executed ma
 - Workers use random process-scoped IDs where an ID is required, and exception details are redacted before being persisted.
 - Network access remains limited to explicitly approved HTTPS source hosts. Workers do not spoof legitimate crawler identity or bypass source access controls.
 - No software can guarantee that a server or its network traffic is impossible to track. Use private networking, firewall/egress restrictions, TLS, secret rotation and provider-level access controls for stronger protection.
+
+
+## Worker Reliability v2
+- Migration 010 replaces the InfoManager claim function so each task increments its attempt counter and cannot be claimed beyond its configured retry budget.
+- InfoManager processing exceptions are requeued while attempts remain; exhausted tasks become failed and the InfoManager job is routed to human review.
+- Stale mobilization recovery now advances a source schedule only when a job becomes terminal during that recovery call, not because of historical lease-expired failures.
+- Apply migration 010 after migration 009. These changes are committed code only until the SQL is run in Supabase and updated workers are deployed.
