@@ -150,7 +150,7 @@ begin
 end;
 $$;
 
-create or replace function public.claim_next_info_task(team_name text)
+create or replace function public.claim_next_info_task(p_team_name text)
 returns table(task_id uuid,info_job_id uuid,harvested_item_id uuid,task_team text,title text,description text,content_text text,metadata jsonb,canonical_url text,rights_status text,license text,collection_mode text,content_sha256 text)
 language plpgsql security definer set search_path = ''
 as $$
@@ -159,13 +159,13 @@ begin
  select t.* into picked
  from public.info_tasks t
  join public.info_jobs j on j.id=t.info_job_id
- where t.status='queued' and t.team_name=team_name
+ where t.status='queued' and t.team_name=p_team_name
    and j.status not in ('rejected','failed','needs_human_review','completed')
  order by j.priority,t.created_at
  for update of t skip locked limit 1;
  if not found then return; end if;
  update public.info_tasks set status='processing',started_at=now() where id=picked.id;
- update public.info_jobs set status='processing',assigned_team=team_name,
+ update public.info_jobs set status='processing',assigned_team=p_team_name,
    attempt_count=attempt_count+1,started_at=coalesce(started_at,now()) where id=picked.info_job_id;
  return query
  select picked.id,j.id,h.id,picked.team_name,h.title,h.description,h.content_text,h.metadata,
