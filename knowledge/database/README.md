@@ -7,7 +7,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 1. migrations/001_initial_knowledge_platform.sql — core tables, indexes, RLS, base domains.
 2. migrations/002_seed_topics.sql — subject topics.
 3. migrations/003_private_storage_and_search.sql — private source-document bucket and published-content search RPC.
-4. migrations/004_worker_queue.sql — unclassified holding domain and atomic worker job claiming.
+4. migrations/004_worker_queue.sql — unclassified holding domain and atomic worker job claiming.\n5. migrations/005_ingestion_retries.sql — bounded retry scheduling for document ingestion.\n6. migrations/006_mobilization_and_infomanager.sql — approved-source registry, mobilization queue, harvested-item staging, InfoManager jobs and six specialist-team task queues.
 
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
@@ -33,5 +33,5 @@ Do not paste the UUID, database password, or secret keys into public source file
 ## Backend deployment
 The API and worker are in knowledge/backend. See backend/README.md and backend/WORKER.md. Configure secrets in the hosting provider's environment settings, never in GitHub. Deploy the API as a web service and the queue worker as a separate background worker. Configure CORS with the actual site origin. The worker must be running to process queued documents.
 
-## Current status
+## Mobilization and InfoManager architecture\n- Mobilization workers are intended to collect metadata or content only from registered, enabled sources and permitted access methods. The source registry is disabled by default; each source must be reviewed and enabled deliberately.\n- Every harvested item automatically creates an InfoManager job and tasks for deduplication, classification, metadata, rights/provenance, quality review, and database structuring.\n- This migration creates the queues and assignment trigger; it does not yet provide a live global crawler or complete InfoManager processing runtime. Those require source-specific connectors, network safety controls, and the specialist processing service.\n- Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.\n\n## Current status
 Migrations and application code are committed, but SQL must still be executed manually in Supabase and backend/worker services must be deployed. No live database, storage bucket, API, or worker deployment is claimed until those steps are confirmed.
