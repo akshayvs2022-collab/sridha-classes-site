@@ -16,8 +16,26 @@ async function loadDashboard(){
  if(!cfg.API_BASE_URL){message("dashboard-message","Admin login is connected to Supabase. The live Knowledge API is not deployed yet; operational data will appear after backend deployment.");return}
  message("dashboard-message","Loading dashboard…");
  try{
-  var data=await Promise.all([api("/api/v1/admin/observability/overview"),api("/api/v1/admin/observability/records?limit=50"),api("/api/v1/admin/observability/activity?limit=50"),api("/api/v1/admin/observability/workers")]);
-  var o=data[0],r=data[1],a=data[2],w=data[3];
+  var data=await Promise.all([api("/api/v1/admin/observability/overview"),api("/api/v1/admin/observability/records?limit=50"),api("/api/v1/admin/observability/activity?limit=50"),api("/api/v1/admin/observability/workers"),api("/api/v1/admin/records/queue?limit=50")]);
+  var o=data[0],r=data[1],a=data[2],w=data[3],q=data[4];
+  empty("review-body",5,"No records awaiting review");
+  q.items.forEach(function(x){
+   var tr=document.createElement("tr");
+   [x.title,x.domain_id,x.review_status,x.publication_status].forEach(function(v){tr.appendChild(cell(v))});
+   var td=document.createElement("td");
+   if(x.review_status!=="verified"){
+    var verify=document.createElement("button");verify.type="button";verify.className="btn btn-quiet";verify.textContent="Verify";
+    verify.addEventListener("click",async function(){verify.disabled=true;try{await api("/api/v1/admin/records/"+encodeURIComponent(x.id)+"/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision:"verified",notes:"Human review completed in admin dashboard."})});message("review-message","Record verified: "+x.id);await loadDashboard()}catch(e){message("review-message",e.message,true);verify.disabled=false}});
+    td.appendChild(verify);
+   }
+   if(x.review_status==="verified"&&session&&session.user){
+    var publish=document.createElement("button");publish.type="button";publish.className="btn btn-primary";publish.textContent="Publish";
+    publish.addEventListener("click",async function(){if(!window.confirm("Publish this verified record for public reading?"))return;publish.disabled=true;try{await api("/api/v1/admin/records/"+encodeURIComponent(x.id)+"/publish",{method:"POST"});message("review-message","Record published: "+x.id);await loadDashboard()}catch(e){message("review-message",e.message,true);publish.disabled=false}});
+    td.appendChild(publish);
+   }
+   tr.appendChild(td);$("review-body").appendChild(tr);
+  });
+  if(!q.items.length)empty("review-body",5,"No records awaiting review");
   empty("workers-body",7,"No worker heartbeats yet");
   w.items.forEach(function(x){row("workers-body",[x.worker_id,x.worker_type,x.team_name,x.status,(x.current_task_id||"—")+" / "+(x.current_job_id||"—"),date(x.last_seen_at),x.status==="stopped"?"Stopped":(x.stale?"Stale":"Recent")])});
   if(!w.items.length)empty("workers-body",7,"No worker heartbeats yet");
@@ -41,6 +59,13 @@ document.addEventListener("DOMContentLoaded",function(){
  $("login-form").addEventListener("submit",async function(e){e.preventDefault();var btn=this.querySelector("button");btn.disabled=true;message("login-message","Signing in…");try{var result=await client.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(result.error)throw result.error;signedIn(result.data.session);message("login-message","")}catch(err){message("login-message",err.message||"Sign-in failed",true)}finally{btn.disabled=false}});
  $("logout-btn").addEventListener("click",async function(){await client.auth.signOut();signedIn(null)});
  $("recover-btn").addEventListener("click",async function(){var btn=this;if(!window.confirm("Recover jobs whose workers have had no heartbeat for at least 15 minutes? Active jobs will not be touched."))return;btn.disabled=true;message("dashboard-message","Checking stale jobs and recovering eligible work…");try{var result=await api("/api/v1/admin/observability/recover-stale",{method:"POST"});message("dashboard-message","Recovery complete: "+JSON.stringify(result.recovery));await loadDashboard()}catch(err){message("dashboard-message",err.message,true)}finally{btn.disabled=false}});
+
+ $("document-upload-form").addEventListener("submit",async function(e){
+  e.preventDefault();var file=$("source-file").files[0];if(!file)return;
+  var btn=$("upload-btn");btn.disabled=true;message("upload-message","Uploading securely…");$("upload-job").textContent="";
+  try{var body=new FormData();body.append("file",file);var result=await api("/api/v1/admin/documents",{method:"POST",headers:{},body:body});message("upload-message",result.duplicate?"This document is already registered.":"Upload queued successfully.");$("upload-job").textContent="Document ID: "+result.document_id+(result.job_id?" · Job ID: "+result.job_id:" ");$("source-file").value="";await loadDashboard()}
+  catch(err){message("upload-message",err.message,true)}finally{btn.disabled=false}
+ });
  $("refresh-btn").addEventListener("click",loadDashboard);
 });
 })();
