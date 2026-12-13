@@ -37,3 +37,21 @@ def overview(staff=Depends(require_staff)):
         }
     except Exception:
         raise HTTPException(status_code=503,detail="Admin activity tables or pipeline migrations are not available yet")
+
+@router.get("/records")
+def records(limit:int=Query(default=50,ge=1,le=200),staff=Depends(require_staff)):
+    _admin(staff)
+    client=admin_client()
+    try:
+        knowledge=client.table("knowledge_records").select(
+            "id,title,summary,domain_id,content_type,language,source_id,document_id,review_status,publication_status,created_at,updated_at"
+        ).order("created_at",desc=True).limit(limit).execute().data or []
+        collected=client.table("harvested_items").select(
+            "id,title,description,canonical_url,source_id,rights_status,license,collection_mode,status,created_at"
+        ).order("created_at",desc=True).limit(limit).execute().data or []
+        sources=client.table("source_catalog").select(
+            "id,name,source_kind,base_url,domain_id,collection_method,rights_policy,enabled,last_checked_at,next_run_at"
+        ).order("created_at",desc=True).limit(limit).execute().data or []
+        return {"knowledge_records":knowledge,"collected_items":collected,"registered_sources":sources}
+    except Exception:
+        raise HTTPException(status_code=503,detail="Admin records are unavailable; apply the latest database migrations")
