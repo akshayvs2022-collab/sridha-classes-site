@@ -1,9 +1,9 @@
 /* Browser-safe configuration only.
- * SUPABASE_ANON_KEY is a public anon/publishable key, never a service-role key.
- * The API verifies the signed-in user's role on every protected request.
+ * The publishable key is intended for browser use; never add a service-role key here.
+ * The API URL stays empty until the trusted backend is deployed.
  */
 window.SRIDHA_ADMIN_CONFIG = Object.freeze({
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_URL: "https://hqeihrfdcaxwctdnlpev.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_hnvzmexAYZWvkVXAsPWgfg_5oSBYcFR",
   API_BASE_URL: ""
 });
