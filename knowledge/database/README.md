@@ -42,7 +42,13 @@ Do not paste the UUID, database password, or secret keys into public source file
 ## Backend deployment
 The API and worker are in knowledge/backend. See backend/README.md and backend/WORKER.md. Configure secrets in the hosting provider's environment settings, never in GitHub. Deploy the API as a web service and the queue worker as a separate background worker. Configure CORS with the actual site origin. The worker must be running to process queued documents.
 
-## Mobilization and InfoManager architecture\n- Mobilization workers are intended to collect metadata or content only from registered, enabled sources and permitted access methods. The source registry is disabled by default; each source must be reviewed and enabled deliberately.\n- Every harvested item automatically creates an InfoManager job and tasks for deduplication, classification, metadata, rights/provenance, quality review, and database structuring.\n- This migration creates the queues and assignment trigger; it does not yet provide a live global crawler or complete InfoManager processing runtime. Those require source-specific connectors, network safety controls, and the specialist processing service.\n- Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.\n\n## Current status
+## Mobilization and InfoManager architecture
+- Mobilization workers are intended to collect metadata or content only from registered, enabled sources and permitted access methods. The source registry is disabled by default; each source must be reviewed and enabled deliberately.
+- Every harvested item automatically creates an InfoManager job and tasks for deduplication, classification, metadata, rights/provenance, quality review, and database structuring.
+- This migration creates the queues and assignment trigger; it does not yet provide a live global crawler or complete InfoManager processing runtime. Those require source-specific connectors, network safety controls, and the specialist processing service.
+- Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.
+
+## Current status
 Database migrations and storage are live and verified in Supabase. The FastAPI service and background workers are not deployed; admin dashboard operations and document processing remain unavailable until a backend execution environment is configured and health-checked.
 
 ## Worker Failure Recovery
