@@ -30,3 +30,9 @@ Deploy with `infomanager-render.yaml` after applying database migrations 001 thr
 - The database structuring team creates only `unreviewed` / `draft` records.
 - Human reviewers remain responsible for verification and publication.
 - These processors and tests are repository code; no live database execution or deployment has been performed yet.
+
+## Classification upgrade (v2)
+
+The classifier now has English and Hindi subject terms across the 12 published taxonomy domains. It returns per-domain evidence scores, confidence, top alternatives and a human-review flag. It only assigns a domain when one category has a clear evidence lead; ambiguous or unsupported text is routed to the `unclassified` holding domain and human review.
+
+This is a transparent bilingual keyword-evidence classifier, **not** an embedding model, multilingual language model, or factual verification system. It is intentionally conservative. Semantic embeddings and multilingual model support remain a later, separately validated upgrade.
