@@ -5,6 +5,7 @@ import json
 import socket
 import time
 from .worker_security import ephemeral_worker_id, redact_text
+from .worker_telemetry import heartbeat, mark_stopped
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -138,6 +139,7 @@ def process_one(client,worker_name):
         return False
     job=claimed[0]
     job_id=str(job["job_id"])
+    heartbeat(client,worker_name,"mobilization","busy",job_id=job_id)
     try:
         source={k:job[k] for k in ("source_id","source_name","base_url","allowed_host","collection_method","rights_policy","rate_limit_seconds")}
         items=discover(source)
@@ -167,6 +169,7 @@ def process_one(client,worker_name):
         retry=attempt<maximum
         delay=min(3600,60*(2**(attempt-1)))
         client.table("mobilization_jobs").update({"status":"queued" if retry else "failed","error_detail":[{"type":type(exc).__name__,"message":redact_text(exc,1000),"attempt":attempt}],"next_attempt_at":(now+timedelta(seconds=delay)).isoformat() if retry else None,"completed_at":None if retry else now.isoformat()}).eq("id",job_id).execute()
+    heartbeat(client,worker_name,"mobilization","idle")
     return True
 
 def main():
@@ -177,11 +180,16 @@ def main():
     args=parser.parse_args()
     from .security import admin_client
     client=admin_client()
-    while True:
-        client.rpc("enqueue_due_mobilization_jobs",{}).execute()
-        worked=process_one(client,args.worker_name)
-        if args.once: break
-        if not worked: time.sleep(max(2,args.poll_seconds))
+    heartbeat(client,args.worker_name,"mobilization","starting")
+    try:
+        while True:
+            heartbeat(client,args.worker_name,"mobilization","idle")
+            client.rpc("enqueue_due_mobilization_jobs",{}).execute()
+            worked=process_one(client,args.worker_name)
+            if args.once: break
+            if not worked: time.sleep(max(2,args.poll_seconds))
+    finally:
+        mark_stopped(client,args.worker_name,"mobilization")
 
 if __name__=="__main__":
     main()
