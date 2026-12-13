@@ -25,7 +25,7 @@ DOMAIN_KEYWORDS={
 }
 def classify_text(text):
     text=norm(text).casefold()
-    scores={domain:sum(1 for term in terms if term.casefold() in text) for domain,terms in DOMAIN_KEYWORDS.items()}
+    scores={domain:sum(1 for term in terms if (bool(re.search(r"(?<![a-z])"+re.escape(term.casefold())+r"(?![a-z])",text)) if re.fullmatch(r"[a-z][a-z ]*",term.casefold()) else term.casefold() in text)) for domain,terms in DOMAIN_KEYWORDS.items()}
     ranked=sorted(scores.items(),key=lambda item:(-item[1],item[0]))
     top=ranked[0]
     total=sum(scores.values())
