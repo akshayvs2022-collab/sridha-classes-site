@@ -1,0 +1,157 @@
+"""Deterministic InfoManager specialist processors. Outputs are drafts; no team can publish."""
+import argparse
+import hashlib
+import re
+import time
+import uuid
+from datetime import datetime, timezone
+
+from .security import admin_client
+
+TEAMS=("deduplication","classification","metadata","rights_provenance","quality_review","database_structuring")
+DOMAIN_KEYWORDS={
+ "mathematics":("mathematics","math","algebra","calculus","geometry","theorem","equation","number theory","statistics"),
+ "natural-sciences":("physics","chemistry","biology","astronomy","experiment","molecule","species"),
+ "technology-computing":("computer","software","artificial intelligence","machine learning","algorithm","robotics","cybersecurity"),
+ "history-civilizations":("history","civilization","archaeology","ancient","medieval","empire","historical"),
+ "philosophy-ethics":("philosophy","ethics","epistemology","metaphysics","logic"),
+ "languages-literature":("literature","language","linguistics","poetry","novel","translation"),
+ "geography-environment":("geography","climate","ecology","biodiversity","environment","sustainability"),
+ "economics-society":("economics","economy","society","politics","law","international relations","policy"),
+ "arts-culture":("art","music","design","architecture","film","culture"),
+ "health-life-sciences":("health","medicine","public health","anatomy","physiology","epidemiology"),
+ "research-discovery":("research","study","journal","paper","dataset","scientific method"),
+ "learning-education":("education","learning","teaching","pedagogy","assessment","curriculum","exam")
+}
+def now(): return datetime.now(timezone.utc).isoformat()
+def norm(value): return re.sub(r"\s+"," ",(value or "")).strip()
+def stable_hash(item):
+    return hashlib.sha256(norm(item.get("content_text") or item.get("description") or item.get("title")).lower().encode("utf-8")).hexdigest()
+
+def process_task(client,team,task):
+    item_id=task["harvested_item_id"]
+    title=norm(task.get("title"))
+    description=norm(task.get("description"))
+    body=norm(task.get("content_text"))
+    metadata=task.get("metadata") or {}
+    output={}
+    status="completed"
+    notes=None
+
+    if team=="deduplication":
+        digest=task.get("content_sha256") or stable_hash(task)
+        query=client.table("harvested_items").select("id,canonical_url,content_sha256").neq("id",item_id).limit(500)
+        candidates=query.execute().data or []
+        duplicate=next((x for x in candidates if (task.get("canonical_url") and x.get("canonical_url")==task.get("canonical_url")) or (digest and x.get("content_sha256")==digest)),None)
+        output={"content_sha256":digest,"duplicate_of":duplicate["id"] if duplicate else None}
+        if duplicate:
+            status="completed"
+            client.table("harvested_items").update({"status":"duplicate","content_sha256":digest}).eq("id",item_id).execute()
+
+    elif team=="classification":
+        text=(title+" "+description+" "+body).lower()
+        scores={domain:sum(1 for word in words if word in text) for domain,words in DOMAIN_KEYWORDS.items()}
+        ranked=sorted(scores.items(),key=lambda x:x[1],reverse=True)
+        chosen=ranked[0] if ranked and ranked[0][1]>0 else ("research-discovery",0)
+        confidence=round(chosen[1]/max(1,sum(scores.values())),3)
+        output={"domain_id":chosen[0],"confidence":confidence,"method":"transparent_keyword_rules","alternatives":[{"domain_id":d,"score":s} for d,s in ranked[:3]]}
+        if chosen[1]==0:
+            status="needs_human_review"; notes="No confident taxonomy match; human classification required."
+
+    elif team=="metadata":
+        language="und"
+        text=title+" "+description
+        if re.search(r"[\u0900-\u097F]",text): language="hi"
+        elif re.search(r"[A-Za-z]",text): language="en"
+        summary=description[:700] if description else title[:300]
+        output={"normalized_title":title[:300],"summary":summary,"language":language,"canonical_url":task.get("canonical_url"),"metadata":metadata}
+
+    elif team=="rights_provenance":
+        rights=task.get("rights_status") or "unknown"
+        license_name=task.get("license")
+        output={"rights_status":rights,"license":license_name,"source_url":task.get("canonical_url"),"source_metadata":metadata,"content_ingestion_allowed":rights in ("public_domain","open_license","permission_granted") and task.get("collection_mode")=="full_text_authorized"}
+        if rights in ("unknown","all_rights_reserved") and body:
+            output["full_text_action"]="exclude_from_record_content"
+            notes="Rights are not established for full-text reuse; preserve metadata only and request human review."
+
+    elif team=="quality_review":
+        missing=[]
+        if len(title)<3: missing.append("title_missing_or_too_short")
+        if not task.get("canonical_url"): missing.append("source_url_missing")
+        if (task.get("rights_status") or "unknown")=="unknown": missing.append("rights_unknown")
+        duplicate_task=client.table("info_tasks").select("output").eq("info_job_id",task["info_job_id"]).eq("team_name","deduplication").maybe_single().execute().data or {}
+        duplicate=(duplicate_task.get("output") or {}).get("duplicate_of")
+        if duplicate: missing.append("duplicate_item")
+        output={"checks":["title","source_provenance","rights_status","duplicate_status"],"issues":missing,"quality":"needs_human_review" if missing else "metadata_ready"}
+        if missing:
+            status="needs_human_review"; notes="Quality gate requires human attention: "+", ".join(missing)
+
+    elif team=="database_structuring":
+        tasks=client.table("info_tasks").select("team_name,status,output").eq("info_job_id",task["info_job_id"]).execute().data or []
+        required={x["team_name"]:x for x in tasks if x["team_name"]!="database_structuring"}
+        if len(required)!=5 or any(x.get("status") not in ("completed","needs_human_review") for x in required.values()):
+            status="failed"; notes="Prerequisite specialist tasks are incomplete."
+        else:
+            dedup=(required.get("deduplication") or {}).get("output") or {}
+            if dedup.get("duplicate_of"):
+                status="skipped"; notes="Duplicate item is not inserted as a new knowledge record."
+            else:
+                classification=(required.get("classification") or {}).get("output") or {}
+                meta=(required.get("metadata") or {}).get("output") or {}
+                rights=(required.get("rights_provenance") or {}).get("output") or {}
+                quality=(required.get("quality_review") or {}).get("output") or {}
+                domain=classification.get("domain_id","research-discovery")
+                if domain not in DOMAIN_KEYWORDS: domain="research-discovery"
+                rid="harvest-"+item_id.replace("-","")
+                allowed=rights.get("content_ingestion_allowed",False)
+                record_content=(body if allowed else "")
+                source_row=client.table("sources").insert({
+                    "source_type":"other","title":title[:300] or "Untitled source",
+                    "source_url":task.get("canonical_url"),"citation":task.get("canonical_url"),
+                    "rights_status":rights.get("rights_status","unknown"),"license":rights.get("license")
+                }).execute().data
+                source_id=source_row[0]["id"] if source_row else None
+                record={
+                    "id":rid,"title":(meta.get("normalized_title") or title or "Untitled knowledge item")[:300],
+                    "summary":meta.get("summary") or "","domain_id":domain,"content_type":"other",
+                    "language":meta.get("language") or "und","content":record_content,
+                    "source_id":source_id,"review_status":"unreviewed","publication_status":"draft",
+                    "tags":["mobilized","metadata-only" if not allowed else "authorized-full-text"],
+                    "record_version":1
+                }
+                client.table("knowledge_records").upsert(record,on_conflict="id").execute()
+                output={"knowledge_record_id":rid,"domain_id":domain,"content_stored":bool(record_content),"publication_status":"draft","review_status":"unreviewed","quality_gate":quality.get("quality","needs_human_review")}
+                client.table("harvested_items").update({"status":"needs_review" if quality.get("quality")!="metadata_ready" else "accepted"}).eq("id",item_id).execute()
+    return status,output,notes
+
+def process_one(client,team):
+    claimed=client.rpc("claim_next_info_task",{"p_team_name":team}).execute().data or []
+    if not claimed: return False
+    task=claimed[0]
+    try:
+        status,output,notes=process_task(client,team,task)
+        client.table("info_tasks").update({"status":status,"output":output,"notes":notes,"completed_at":now()}).eq("id",task["task_id"]).execute()
+        remaining=client.table("info_tasks").select("team_name,status").eq("info_job_id",task["info_job_id"]).execute().data or []
+        terminal=("completed","needs_human_review","rejected","failed","skipped")
+        if all(x["status"] in terminal for x in remaining):
+            final_status="needs_human_review" if any(x["status"] in ("needs_human_review","failed") for x in remaining) else "completed"
+            client.table("info_jobs").update({"status":final_status,"completed_at":now(),"result_report":{"tasks":remaining}}).eq("id",task["info_job_id"]).execute()
+    except Exception as exc:
+        client.table("info_tasks").update({"status":"failed","notes":f"{type(exc).__name__}: {str(exc)[:900]}","completed_at":now()}).eq("id",task["task_id"]).execute()
+        client.table("info_jobs").update({"status":"needs_human_review","error_detail":[{"team":team,"error":str(exc)[:900]}]}).eq("id",task["info_job_id"]).execute()
+    return True
+
+def main():
+    parser=argparse.ArgumentParser(description="SRIDHA CLASSES InfoManager specialist worker")
+    parser.add_argument("--team",choices=TEAMS,required=True)
+    parser.add_argument("--poll-seconds",type=float,default=5)
+    parser.add_argument("--once",action="store_true")
+    args=parser.parse_args()
+    from .security import admin_client
+    client=admin_client()
+    while True:
+        worked=process_one(client,args.team)
+        if args.once: break
+        if not worked: time.sleep(max(1,args.poll_seconds))
+
+if __name__=="__main__": main()
