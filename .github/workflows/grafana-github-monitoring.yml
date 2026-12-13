@@ -41,7 +41,7 @@ jobs:
           EVENT_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HTML_URL: ${{ github.event.workflow_run.html_url }}
-          CREATED_AT: ${{ github.event.workflow_run.created_at }}
+          RUN_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
           UPDATED_AT: ${{ github.event.workflow_run.updated_at }}
         shell: bash
         run: |
@@ -53,9 +53,8 @@ jobs:
             push_url="$base_url/loki/api/v1/push"
           fi
 
-          created_ns="$(date -u -d "$CREATED_AT" +%s%N)"
           updated_ns="$(date -u -d "$UPDATED_AT" +%s%N)"
-          duration_seconds="$(( ($(date -u -d "$UPDATED_AT" +%s) - $(date -u -d "$CREATED_AT" +%s)) ))"
+          duration_seconds="$(( $(date -u -d "$UPDATED_AT" +%s) - $(date -u -d "$RUN_STARTED_AT" +%s) ))"
           line="$(jq -cn \
             --arg workflow "$WORKFLOW_NAME" \
             --arg conclusion "$CONCLUSION" \
