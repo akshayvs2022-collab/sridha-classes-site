@@ -1,9 +1,25 @@
 """Best-effort worker heartbeats. IDs are random per process and contain no host/user identity."""
 from datetime import datetime, timezone
+import time
 from .worker_security import ephemeral_worker_id, redact_text
 
 def new_worker_id(prefix: str) -> str:
     return ephemeral_worker_id(prefix)
+
+_last_recovery_check = 0.0
+
+def recover_if_due(client, interval_seconds: int = 60) -> None:
+    """Best-effort lease recovery while at least one trusted worker is alive."""
+    global _last_recovery_check
+    now = time.monotonic()
+    if now - _last_recovery_check < max(30, interval_seconds):
+        return
+    _last_recovery_check = now
+    try:
+        client.rpc("recover_stale_worker_jobs", {"stale_after": "15 minutes"}).execute()
+    except Exception:
+        # Recovery is also exposed to admins; never let it interrupt processing.
+        pass
 
 def heartbeat(client, worker_id: str, worker_type: str, status: str,
               team_name: str | None = None, task_id: str | None = None,
