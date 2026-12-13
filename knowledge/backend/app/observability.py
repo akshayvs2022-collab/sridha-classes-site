@@ -39,6 +39,15 @@ def overview(staff=Depends(require_staff)):
     except Exception:
         raise HTTPException(status_code=503,detail="Admin activity tables or pipeline migrations are not available yet")
 
+@router.post("/recover-stale")
+def recover_stale(staff=Depends(require_staff)):
+    _admin(staff)
+    try:
+        result=admin_client().rpc("recover_stale_worker_jobs",{"stale_after":"15 minutes"}).execute().data
+        return {"recovery":result}
+    except Exception:
+        raise HTTPException(status_code=503,detail="Recovery unavailable; apply migration 009 and check worker queue schema")
+
 @router.get("/workers")
 def workers(staff=Depends(require_staff)):
     _admin(staff)
