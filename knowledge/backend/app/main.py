@@ -38,6 +38,10 @@ def _validate_file(suffix:str,raw:bytes)->str:
             raise HTTPException(status_code=415,detail="Text files must use UTF-8 encoding")
     return _ALLOWED_TYPES[suffix][0]
 
+@app.get("/api/v1/admin/me")
+def admin_identity(staff=Depends(require_staff)):
+    return {"user_id":staff["id"],"role":staff["role"]}
+
 @app.get("/health")
 def health():
     return {"status":"ok","service":"sridha-knowledge-api","version":"0.1.2"}
