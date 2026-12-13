@@ -14,7 +14,9 @@ create table if not exists public.source_catalog (
   license_hint text,
   enabled boolean not null default false,
   rate_limit_seconds integer not null default 5 check (rate_limit_seconds between 1 and 3600),
-  last_checked_at timestamptz,\n  next_run_at timestamptz,\n  collection_interval_minutes integer not null default 1440 check (collection_interval_minutes between 5 and 525600),
+  last_checked_at timestamptz,
+  next_run_at timestamptz,
+  collection_interval_minutes integer not null default 1440 check (collection_interval_minutes between 5 and 525600),
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   unique(allowed_host,base_url)
