@@ -138,7 +138,11 @@ def process_one(client,team):
             client.table("info_jobs").update({"status":final_status,"completed_at":now(),"result_report":{"tasks":remaining}}).eq("id",task["info_job_id"]).execute()
     except Exception as exc:
         client.table("info_tasks").update({"status":"failed","notes":f"{type(exc).__name__}: {str(exc)[:900]}","completed_at":now()}).eq("id",task["task_id"]).execute()
-        client.table("info_jobs").update({"status":"needs_human_review","error_detail":[{"team":team,"error":str(exc)[:900]}]}).eq("id",task["info_job_id"]).execute()
+        client.table("info_jobs").update({"error_detail":[{"team":team,"error":str(exc)[:900]}]}).eq("id",task["info_job_id"]).execute()
+        remaining=client.table("info_tasks").select("team_name,status").eq("info_job_id",task["info_job_id"]).execute().data or []
+        terminal=("completed","needs_human_review","rejected","failed","skipped")
+        if all(x["status"] in terminal for x in remaining):
+            client.table("info_jobs").update({"status":"needs_human_review","completed_at":now(),"result_report":{"tasks":remaining}}).eq("id",task["info_job_id"]).execute()
     return True
 
 def main():
