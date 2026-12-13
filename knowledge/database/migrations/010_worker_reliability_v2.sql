@@ -96,21 +96,18 @@ begin
         started_at=null
     where status='processing' and started_at < stale_cutoff
     returning source_id,status
+  ),
+  terminal_sources as (
+    select distinct source_id from changed where status='failed'
+  ),
+  schedule_update as (
+    update public.source_catalog s
+    set next_run_at=now()+make_interval(mins=>s.collection_interval_minutes)
+    where s.id in (select source_id from terminal_sources)
+    returning s.id
   )
   select count(*) filter(where status='queued'),count(*) filter(where status='failed')
   into mobilization_requeued,mobilization_failed from changed;
-
-  -- Only terminal failures created in this invocation affect source scheduling.
-  with terminal_sources as (
-    select distinct source_id
-    from public.mobilization_jobs
-    where status='failed'
-      and completed_at >= now() - interval '1 second'
-      and error_detail @> '[{"type":"worker_lease_expired"}]'::jsonb
-  )
-  update public.source_catalog s
-  set next_run_at=now()+make_interval(mins=>s.collection_interval_minutes)
-  where s.id in (select source_id from terminal_sources);
 
   with changed as (
     update public.info_tasks
