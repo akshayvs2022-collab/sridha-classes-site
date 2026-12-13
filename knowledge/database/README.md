@@ -17,6 +17,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 11. migrations/011_lock_down_infomanager_trigger_rpc.sql — prevents direct RPC invocation of the trigger-only queue function.
 12. migrations/012_replace_security_definer_role_helper.sql — removes the exposed SECURITY DEFINER role-check RPC and uses RLS-aware predicates.
 13. migrations/013_optimize_public_and_staff_read_policies.sql — removes overlapping public/staff SELECT policies.
+14. migrations/014_public_domain_catalogue_grant.sql — grants anonymous/authenticated SELECT on the public subject taxonomy; the existing RLS policy still controls row visibility.
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
