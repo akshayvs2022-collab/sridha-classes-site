@@ -14,7 +14,7 @@ create table if not exists public.source_catalog (
   license_hint text,
   enabled boolean not null default false,
   rate_limit_seconds integer not null default 5 check (rate_limit_seconds between 1 and 3600),
-  last_checked_at timestamptz,
+  last_checked_at timestamptz,\n  next_run_at timestamptz,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   unique(allowed_host,base_url)
@@ -127,6 +127,26 @@ alter table public.info_jobs enable row level security;
 alter table public.info_tasks enable row level security;
 
 -- These queues are backend-only. No anon/authenticated policies are granted.
+create or replace function public.enqueue_due_mobilization_jobs()
+returns integer language plpgsql security definer set search_path = ''
+as $
+declare inserted_count integer;
+begin
+ insert into public.mobilization_jobs(source_id,status)
+ select s.id,'queued' from public.source_catalog s
+ where s.enabled and (s.next_run_at is null or s.next_run_at<=now())
+ and not exists (
+   select 1 from public.mobilization_jobs j
+   where j.source_id=s.id and j.status in ('queued','processing')
+ );
+ get diagnostics inserted_count = row_count;
+ return inserted_count;
+end;
+$;
+
+revoke all on function public.enqueue_due_mobilization_jobs() from public,anon,authenticated;
+grant execute on function public.enqueue_due_mobilization_jobs() to service_role;
+
 create or replace function public.claim_next_mobilization_job(worker_name text)
 returns table(job_id uuid,source_id uuid,source_name text,base_url text,allowed_host text,collection_method text,rights_policy text,rate_limit_seconds integer,attempt_count integer,max_attempts integer)
 language plpgsql security definer set search_path = ''
