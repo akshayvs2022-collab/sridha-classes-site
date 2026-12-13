@@ -174,7 +174,9 @@ def main():
     parser.add_argument("--once",action="store_true")
     parser.add_argument("--worker-name",default="mobilizer-1")
     args=parser.parse_args()
-    from .security import admin_client\n    client=admin_client()\n    while True:
+    from .security import admin_client
+    client=admin_client()
+    while True:
         client.rpc("enqueue_due_mobilization_jobs",{}).execute()
         worked=process_one(client,args.worker_name)
         if args.once: break
