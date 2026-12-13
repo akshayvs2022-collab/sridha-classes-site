@@ -19,6 +19,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 13. migrations/013_optimize_public_and_staff_read_policies.sql — removes overlapping public/staff SELECT policies.
 14. migrations/014_public_domain_catalogue_grant.sql — grants anonymous/authenticated SELECT on the public subject taxonomy; the existing RLS policy still controls row visibility.
 15. migrations/015_shared_learning_research_community.sql — shared profiles, courses, lessons, enrolments, progress, AI learning session storage, research submissions and moderated community tables with ownership-based RLS.
+16. migrations/016_harden_learner_workflow_permissions.sql — prevents learner-created assistant messages, self-awarded course completion, and forged research reviewer metadata; adds updated-at triggers.
 Live application: migrations 001–014 have been applied and verified in the connected Supabase project. The private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
@@ -83,7 +84,7 @@ Database migrations and storage are live and verified in Supabase. The FastAPI s
 
 ## Live Supabase verification (2026-12-13)
 - Project `sridha-knowledge-house` is active and connected.
-- Migrations 001–015 are recorded in Supabase migration history, including the public domain catalogue grant and shared learning/research/community schema.
+- Migrations 001–016 are recorded in Supabase migration history, including the public domain catalogue grant, shared learning/research/community schema and learner workflow permission hardening.
 - Public schema has 27 tables; RLS is enabled on all 27.
 - Seeded taxonomy: 13 domain rows (12 subject domains plus the unclassified holding domain) and 87 topics.
 - Private Storage bucket `knowledge-source-files` exists with a 50 MiB limit and PDF/DOCX/TXT/Markdown MIME allow-list.
