@@ -56,7 +56,7 @@ def main():
                 history.append(now)
                 while history and now-history[0] > args.restart_window:
                     history.popleft()
-                if len(history) > args.max_restarts:
+                if len(history) >= args.max_restarts:
                     disabled.add(slot)
                     print(f"[manager] worker slot={slot} disabled after {args.max_restarts} restarts in {args.restart_window}s; exit={code}",flush=True)
                     continue
