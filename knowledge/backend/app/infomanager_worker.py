@@ -93,7 +93,12 @@ def process_task(client,team,task):
         duplicate_task=client.table("info_tasks").select("output").eq("info_job_id",task["info_job_id"]).eq("team_name","deduplication").maybe_single().execute().data or {}
         duplicate=(duplicate_task.get("output") or {}).get("duplicate_of")
         if duplicate: missing.append("duplicate_item")
-        output={"checks":["title","source_provenance","rights_status","duplicate_status"],"issues":missing,"quality":"needs_human_review" if missing else "metadata_ready"}
+        classification_task=client.table("info_tasks").select("status,output").eq("info_job_id",task["info_job_id"]).eq("team_name","classification").maybe_single().execute().data or {}
+        if classification_task.get("status")!="completed" or (classification_task.get("output") or {}).get("needs_human_review"):
+            missing.append("classification_requires_human_review")
+        failed=[x.get("team_name") for x in (client.table("info_tasks").select("team_name,status").eq("info_job_id",task["info_job_id"]).execute().data or []) if x.get("status")=="failed"]
+        if failed: missing.append("specialist_failed:"+",".join(failed))
+        output={"checks":["title","source_provenance","rights_status","duplicate_status","classification_evidence","specialist_completion"],"issues":missing,"quality":"needs_human_review" if missing else "metadata_ready"}
         if missing:
             status="needs_human_review"; notes="Quality gate requires human attention: "+", ".join(missing)
 
@@ -111,8 +116,8 @@ def process_task(client,team,task):
                 meta=(required.get("metadata") or {}).get("output") or {}
                 rights=(required.get("rights_provenance") or {}).get("output") or {}
                 quality=(required.get("quality_review") or {}).get("output") or {}
-                domain=classification.get("domain_id","research-discovery")
-                if domain not in DOMAIN_KEYWORDS: domain="research-discovery"
+                domain=classification.get("domain_id") or "unclassified"
+                if domain not in DOMAIN_KEYWORDS and domain!="unclassified": domain="unclassified"
                 rid="harvest-"+item_id.replace("-","")
                 allowed=rights.get("content_ingestion_allowed",False)
                 record_content=(body if allowed else "")
