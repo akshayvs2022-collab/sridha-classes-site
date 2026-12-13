@@ -5,7 +5,7 @@ import json
 import socket
 import time
 from .worker_security import ephemeral_worker_id, redact_text
-from .worker_telemetry import heartbeat, mark_stopped
+from .worker_telemetry import heartbeat, mark_stopped, recover_if_due
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -183,6 +183,7 @@ def main():
     heartbeat(client,args.worker_name,"mobilization","starting")
     try:
         while True:
+            recover_if_due(client)
             heartbeat(client,args.worker_name,"mobilization","idle")
             client.rpc("enqueue_due_mobilization_jobs",{}).execute()
             worked=process_one(client,args.worker_name)
