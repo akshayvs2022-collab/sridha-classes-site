@@ -19,7 +19,7 @@ def main():
     children={}; history={i:deque() for i in range(args.workers)}; backoff={i:1 for i in range(args.workers)}; disabled=set()
     def start(slot):
         name=f"mobilizer-{slot+1}"
-        proc=subprocess.Popen([sys.executable,"-m","knowledge.backend.app.mobilization_worker","--worker-name",name,"--poll-seconds",str(args.poll_seconds)])
+        proc=subprocess.Popen([sys.executable,"-m","knowledge.backend.app.mobilization_worker","--poll-seconds",str(args.poll_seconds)])
         children[slot]=proc
         print(f"[mobilization-manager] started {name} pid={proc.pid}",flush=True)
     for slot in range(args.workers): start(slot)
