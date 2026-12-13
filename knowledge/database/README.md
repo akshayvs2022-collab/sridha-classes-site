@@ -7,7 +7,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 1. migrations/001_initial_knowledge_platform.sql — core tables, indexes, RLS, base domains.
 2. migrations/002_seed_topics.sql — subject topics.
 3. migrations/003_private_storage_and_search.sql — private source-document bucket and published-content search RPC.
-4. migrations/004_worker_queue.sql — unclassified holding domain and atomic worker job claiming.\n5. migrations/005_ingestion_retries.sql — bounded retry scheduling for document ingestion.\n6. migrations/006_mobilization_and_infomanager.sql — approved-source registry, mobilization queue, harvested-item staging, InfoManager jobs and six specialist-team task queues.
+4. migrations/004_worker_queue.sql — unclassified holding domain and atomic worker job claiming.\n5. migrations/005_ingestion_retries.sql — bounded retry scheduling for document ingestion.\n6. migrations/006_mobilization_and_infomanager.sql — approved-source registry, mobilization queue, harvested-item staging, InfoManager jobs and six specialist-team task queues.\n6. migrations/006_mobilization_and_infomanager.sql — approved-source registry, mobilization queue, harvested-item staging, InfoManager jobs and six specialist-team task queues.
 
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
