@@ -33,7 +33,7 @@
       </form>
     </section>
     <section id="dashboard" hidden>
-      <div class="page-heading"><div><div class="eyebrow">OPERATIONS OVERVIEW</div><h1>Knowledge House Control Room</h1><p class="muted">Live pipeline status, collected knowledge and an auditable activity trail.</p></div><button id="refresh-btn" class="btn btn-primary">Refresh data</button></div>
+      <div class="page-heading"><div><div class="eyebrow">OPERATIONS OVERVIEW</div><h1>Knowledge House Control Room</h1><p class="muted">Live pipeline status, collected knowledge and an auditable activity trail.</p></div><div><button id="recover-btn" class="btn btn-quiet" type="button">Recover stale jobs</button> <button id="refresh-btn" class="btn btn-primary">Refresh data</button></div></div>
       <p id="dashboard-message" class="message" role="status"></p>
       <h2>Worker fleet</h2><section class="panel"><div class="table-scroll"><table><thead><tr><th>Worker ID</th><th>Type</th><th>Team</th><th>Status</th><th>Current task/job</th><th>Last heartbeat</th><th>Health</th></tr></thead><tbody id="workers-body"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section>
       <h2>Document ingestion</h2><div id="document-stats" class="stats"></div>
