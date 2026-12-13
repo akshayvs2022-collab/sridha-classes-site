@@ -1,6 +1,7 @@
 from fastapi import FastAPI,Depends,HTTPException,UploadFile,File,Query
 from fastapi.middleware.cors import CORSMiddleware
 from uuid import uuid4
+from pathlib import Path
 import hashlib
 from .config import settings
 from .security import require_staff,admin_client,public_client
@@ -47,6 +48,7 @@ async def upload_document(file:UploadFile=File(...),staff=Depends(require_staff)
     if len(raw)>settings.max_upload_mb*1024*1024:
         raise HTTPException(status_code=413,detail="File exceeds upload limit")
     mime_type=validate_upload(file.filename or "",raw)
+    suffix=Path(file.filename or "").suffix.lower().lstrip(".")
     digest=hashlib.sha256(raw).hexdigest()
     client=admin_client()
     existing=client.table("documents").select("id,processing_status").eq("sha256",digest).maybe_single().execute().data
