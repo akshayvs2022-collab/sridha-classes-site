@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: sridha-knowledge-api
+    runtime: docker
+    dockerfilePath: ./knowledge/backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: KNOWLEDGE_STORAGE_BUCKET
+        value: knowledge-source-files
+      - key: MAX_UPLOAD_MB
+        value: "50"
+      - key: CORS_ORIGINS
+        sync: false
