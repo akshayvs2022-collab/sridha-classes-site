@@ -49,7 +49,7 @@ begin
   if TG_OP <> 'DELETE' then row_new := to_jsonb(NEW); end if;
   if TG_OP <> 'INSERT' then row_old := to_jsonb(OLD); end if;
 
-  entity_key := coalesce(row_new->>'id',row_old->>'id');
+  entity_key := coalesce(row_new->>'id',row_old->>'id',row_new->>'record_id',row_old->>'record_id');
   if TG_TABLE_NAME='knowledge_records' then entity_key:=coalesce(row_new->>'id',row_old->>'id'); end if;
   entity_title := left(coalesce(row_new->>'title',row_old->>'title',row_new->>'name',row_old->>'name',row_new->>'original_filename',row_old->>'original_filename',entity_key,'record'),240);
   state_new := coalesce(row_new->>'status',row_new->>'processing_status',row_new->>'review_status',row_new->>'publication_status');
