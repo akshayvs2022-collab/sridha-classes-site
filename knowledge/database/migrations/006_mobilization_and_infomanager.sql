@@ -95,7 +95,7 @@ create index if not exists info_tasks_queue_idx on public.info_tasks(team_name,s
 
 create or replace function public.enqueue_infomanager_teams()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $func$
 declare new_job uuid;
 begin
  insert into public.info_jobs(harvested_item_id,status)
@@ -113,7 +113,7 @@ begin
  on conflict (info_job_id,team_name) do nothing;
  return new;
 end;
-$;
+$func$;
 
 drop trigger if exists harvested_item_enqueue_infomanager on public.harvested_items;
 create trigger harvested_item_enqueue_infomanager
@@ -129,7 +129,7 @@ alter table public.info_tasks enable row level security;
 -- These queues are backend-only. No anon/authenticated policies are granted.
 create or replace function public.enqueue_due_mobilization_jobs()
 returns integer language plpgsql security definer set search_path = ''
-as $
+as $func$
 declare inserted_count integer;
 begin
  insert into public.mobilization_jobs(source_id,status)
@@ -142,7 +142,7 @@ begin
  get diagnostics inserted_count = row_count;
  return inserted_count;
 end;
-$;
+$func$;
 
 revoke all on function public.enqueue_due_mobilization_jobs() from public,anon,authenticated;
 grant execute on function public.enqueue_due_mobilization_jobs() to service_role;
@@ -150,7 +150,7 @@ grant execute on function public.enqueue_due_mobilization_jobs() to service_role
 create or replace function public.claim_next_mobilization_job(worker_name text)
 returns table(job_id uuid,source_id uuid,source_name text,base_url text,allowed_host text,collection_method text,rights_policy text,rate_limit_seconds integer,attempt_count integer,max_attempts integer)
 language plpgsql security definer set search_path = ''
-as $$
+as $func$$
 declare picked public.mobilization_jobs%rowtype;
 begin
  select j.* into picked from public.mobilization_jobs j
@@ -173,7 +173,7 @@ $$;
 create or replace function public.claim_next_info_task(p_team_name text)
 returns table(task_id uuid,info_job_id uuid,harvested_item_id uuid,task_team text,title text,description text,content_text text,metadata jsonb,canonical_url text,rights_status text,license text,collection_mode text,content_sha256 text)
 language plpgsql security definer set search_path = ''
-as $$
+as $func$$
 declare picked public.info_tasks%rowtype;
 begin
  select t.* into picked
