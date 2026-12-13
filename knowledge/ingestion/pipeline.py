@@ -11,7 +11,9 @@ def recommended_workers(requested=None):
     return n
 
 def clean(text):
-    text=text.replace("\\x00"," "); text=re.sub(r"[ \\t]+"," ",text); text=re.sub(r"\\n{3,}","\\n\\n",text)
+    text=text.replace("\x00"," ")
+    text=re.sub(r"[ \t]+"," ",text)
+    text=re.sub(r"\n{3,}","\n\n",text)
     return text.strip()
 
 def ingest_file(source,output_dir,workers=None,ocr=False):
@@ -24,7 +26,8 @@ def ingest_file(source,output_dir,workers=None,ocr=False):
         def convert(item):
             number,text,method,warnings=item
             return {"unit_type":"page" if path.suffix.lower()==".pdf" else "document_unit","unit_number":number,"content":clean(text),"extraction_method":method,"warnings":warnings}
-        with ThreadPoolExecutor(max_workers=count,thread_name_prefix="sridha-ingest") as pool: units=list(pool.map(convert,raw))
+        with ThreadPoolExecutor(max_workers=count,thread_name_prefix="sridha-ingest") as pool:
+            units=list(pool.map(convert,raw))
         records=[]
         for u in units:
             if not u["content"]: continue
@@ -32,7 +35,9 @@ def ingest_file(source,output_dir,workers=None,ocr=False):
         job.units_extracted=len(records); job.status="completed_with_warnings" if any(u["warnings"] for u in units) else "completed"
         target=out/(job.job_id+".draft.json"); job.output_file=str(target)
         payload={"schema_version":"1.0","job":job.to_dict(),"records":records,"quality":{"units_detected":len(units),"units_with_text":len(records),"empty_units":len(units)-len(records),"coverage_ratio":round(len(units)/job.units_total,4) if job.units_total else 0}}
-        target.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8"); return payload
+        target.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
+        return payload
     except Exception as e:
         job.status="failed"; job.errors.append({"type":type(e).__name__,"message":str(e)})
-        (out/(job.job_id+".failed.json")).write_text(json.dumps(job.to_dict(),indent=2),encoding="utf-8"); raise
+        (out/(job.job_id+".failed.json")).write_text(json.dumps(job.to_dict(),indent=2),encoding="utf-8")
+        raise
