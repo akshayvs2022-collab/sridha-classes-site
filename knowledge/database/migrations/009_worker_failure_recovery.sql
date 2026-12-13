@@ -47,7 +47,7 @@ begin
   set processing_status=j.status
   from public.ingestion_jobs j
   where j.document_id=d.id and j.status in ('queued','failed')
-    and j.started_at is null and j.completed_at is not null
+    and j.started_at is null
     and j.error_detail @> '[{"type":"worker_lease_expired"}]'::jsonb;
 
   with changed as (
