@@ -13,7 +13,7 @@ class WorkerSecurityTests(unittest.TestCase):
         value=redact_text("Authorization: Bearer abc.def token=private123")
         self.assertNotIn("abc.def",value)
         self.assertNotIn("private123",value)
-        self.assertIn("[REDACTED]",value)
+        self.assertIn("%5BREDACTED%5D",value)
 
     def test_redacts_sensitive_url_query_parameters(self):
         value=redact_url("https://example.org/feed?api_key=abc&lang=hi")
