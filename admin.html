@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0b3d26">
+  <title>Admin Dashboard | SRIDHA CLASSES</title>
+  <link rel="stylesheet" href="assets/admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
+  <script src="assets/admin-config.js" defer></script>
+  <script src="assets/admin.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="mark">SC</span><span><strong>SRIDHA CLASSES</strong><small>Platform administration</small></span></a>
+    <div class="top-actions"><span id="session-label">Not signed in</span><button id="logout-btn" class="btn btn-quiet" hidden>Sign out</button></div>
+  </header>
+  <main class="shell">
+    <section id="setup-notice" class="notice" hidden>
+      <strong>Dashboard configuration required</strong>
+      <p>Set the public Supabase project URL, public anon/publishable key, and deployed Knowledge API URL in <code>assets/admin-config.js</code>. Never put a service-role key in this file or in a browser.</p>
+    </section>
+    <section id="login-panel" class="login-panel">
+      <div class="eyebrow">SECURE ADMIN ACCESS</div>
+      <h1>Welcome back</h1>
+      <p class="muted">Sign in with the Supabase Auth account that has the <strong>admin</strong> platform role.</p>
+      <form id="login-form">
+        <label>Email<input id="email" type="email" autocomplete="username" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn btn-primary" type="submit">Sign in securely</button>
+        <p id="login-message" class="message" role="status"></p>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="page-heading"><div><div class="eyebrow">OPERATIONS OVERVIEW</div><h1>Knowledge House Control Room</h1><p class="muted">Live pipeline status, collected knowledge and an auditable activity trail.</p></div><button id="refresh-btn" class="btn btn-primary">Refresh data</button></div>
+      <p id="dashboard-message" class="message" role="status"></p>
+      <h2>Document ingestion</h2><div id="document-stats" class="stats"></div>
+      <h2>Knowledge mobilization</h2><div id="mobilization-stats" class="stats"></div>
+      <h2>InfoManager</h2><div id="info-stats" class="stats"></div>
+      <h2>Knowledge records</h2><div id="record-stats" class="stats"></div>
+      <section class="panel"><div class="panel-head"><div><h2>Registered sources</h2><p class="muted">Approved source catalogue and collection schedule.</p></div></div><div class="table-scroll"><table><thead><tr><th>Source</th><th>Type</th><th>Method</th><th>Rights policy</th><th>Enabled</th><th>Next run</th></tr></thead><tbody id="sources-body"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Collected items</h2><p class="muted">Metadata and rights status; full text is not assumed to be authorized.</p></div></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Source ID</th><th>Rights</th><th>Mode</th><th>Status</th><th>Collected</th></tr></thead><tbody id="items-body"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Knowledge records</h2><p class="muted">Drafts remain private until human verification and publication.</p></div></div><div class="table-scroll"><table><thead><tr><th>Title</th><th>Domain</th><th>Language</th><th>Review</th><th>Publication</th><th>Created</th></tr></thead><tbody id="records-body"><tr><td colspan="6">Loading…</td></tr></tbody></table></div></section>
+      <section class="panel"><div class="panel-head"><div><h2>Admin activity</h2><p class="muted">Recent changes to sources, documents, records and worker jobs.</p></div></div><div class="table-scroll"><table><thead><tr><th>Time</th><th>Event</th><th>Summary</th><th>Actor</th><th>Entity</th></tr></thead><tbody id="activity-body"><tr><td colspan="5">Loading…</td></tr></tbody></table></div></section>
+    </section>
+    <footer>SRIDHA CLASSES · Private administration · <a href="index.html">Return to website</a></footer>
+  </main>
+</body>
+</html>
