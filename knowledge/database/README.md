@@ -12,6 +12,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 6. migrations/006_mobilization_and_infomanager.sql — approved-source registry, mobilization queue and six InfoManager task queues.
 7. migrations/007_admin_intelligence_and_worker_security.sql — administrator audit feed and activity triggers.
 8. migrations/008_worker_heartbeats.sql — private worker heartbeat registry and retention function.
+9. migrations/009_worker_failure_recovery.sql — stale processing-job recovery, bounded retries and lease-expiry handling.
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
@@ -38,6 +39,12 @@ The API and worker are in knowledge/backend. See backend/README.md and backend/W
 
 ## Mobilization and InfoManager architecture\n- Mobilization workers are intended to collect metadata or content only from registered, enabled sources and permitted access methods. The source registry is disabled by default; each source must be reviewed and enabled deliberately.\n- Every harvested item automatically creates an InfoManager job and tasks for deduplication, classification, metadata, rights/provenance, quality review, and database structuring.\n- This migration creates the queues and assignment trigger; it does not yet provide a live global crawler or complete InfoManager processing runtime. Those require source-specific connectors, network safety controls, and the specialist processing service.\n- Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.\n\n## Current status
 Migrations and application code are committed, but SQL must still be executed manually in Supabase and backend/worker services must be deployed. No live database, storage bucket, API, or worker deployment is claimed until those steps are confirmed.
+
+## Worker Failure Recovery
+- Migration 009 adds a service-role-only recovery function for jobs left in `processing` after a worker stops reporting.
+- Any live trusted worker checks the recovery queue at most once per minute. The admin dashboard also exposes a manual recovery action.
+- A stale lease defaults to 15 minutes; jobs are requeued while attempts remain, otherwise moved to a terminal failure or human-review state.
+- Recovery is best-effort when at least one worker remains alive. If every worker process is down, an administrator must restart a worker or invoke recovery after the service returns.
 
 ## Worker Intelligence & Control
 - Migration 008 adds a service-role-only worker heartbeat registry.
