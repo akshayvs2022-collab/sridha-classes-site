@@ -15,8 +15,11 @@ function api(path){return fetch(cfg.API_BASE_URL.replace(/\/$/,"")+path,{headers
 async function loadDashboard(){
  message("dashboard-message","Loading dashboard…");
  try{
-  var data=await Promise.all([api("/api/v1/admin/observability/overview"),api("/api/v1/admin/observability/records?limit=50"),api("/api/v1/admin/observability/activity?limit=50")]);
-  var o=data[0],r=data[1],a=data[2];
+  var data=await Promise.all([api("/api/v1/admin/observability/overview"),api("/api/v1/admin/observability/records?limit=50"),api("/api/v1/admin/observability/activity?limit=50"),api("/api/v1/admin/observability/workers")]);
+  var o=data[0],r=data[1],a=data[2],w=data[3];
+  empty("workers-body",7,"No worker heartbeats yet");
+  w.items.forEach(function(x){row("workers-body",[x.worker_id,x.worker_type,x.team_name,x.status,(x.current_task_id||"—")+" / "+(x.current_job_id||"—"),date(x.last_seen_at),x.status==="stopped"?"Stopped":(x.stale?"Stale":"Recent")])});
+  if(!w.items.length)empty("workers-body",7,"No worker heartbeats yet");
   stats("document-stats",[{label:"Queued",value:o.documents.queued},{label:"Processing",value:o.documents.processing},{label:"Failed",value:o.documents.failed}]);
   stats("mobilization-stats",[{label:"Queued",value:o.mobilization.queued},{label:"Processing",value:o.mobilization.processing},{label:"Failed",value:o.mobilization.failed}]);
   stats("info-stats",[{label:"Queued",value:o.infomanager.queued},{label:"Processing",value:o.infomanager.processing},{label:"Needs human review",value:o.infomanager.needs_human_review},{label:"Failed",value:o.infomanager.failed}]);
