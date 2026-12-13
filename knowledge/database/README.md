@@ -11,6 +11,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 5. migrations/005_ingestion_retries.sql — bounded retry scheduling for document ingestion.
 6. migrations/006_mobilization_and_infomanager.sql — approved-source registry, mobilization queue and six InfoManager task queues.
 7. migrations/007_admin_intelligence_and_worker_security.sql — administrator audit feed and activity triggers.
+8. migrations/008_worker_heartbeats.sql — private worker heartbeat registry and retention function.
 Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
@@ -37,6 +38,12 @@ The API and worker are in knowledge/backend. See backend/README.md and backend/W
 
 ## Mobilization and InfoManager architecture\n- Mobilization workers are intended to collect metadata or content only from registered, enabled sources and permitted access methods. The source registry is disabled by default; each source must be reviewed and enabled deliberately.\n- Every harvested item automatically creates an InfoManager job and tasks for deduplication, classification, metadata, rights/provenance, quality review, and database structuring.\n- This migration creates the queues and assignment trigger; it does not yet provide a live global crawler or complete InfoManager processing runtime. Those require source-specific connectors, network safety controls, and the specialist processing service.\n- Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.\n\n## Current status
 Migrations and application code are committed, but SQL must still be executed manually in Supabase and backend/worker services must be deployed. No live database, storage bucket, API, or worker deployment is claimed until those steps are confirmed.
+
+## Worker Intelligence & Control
+- Migration 008 adds a service-role-only worker heartbeat registry.
+- Updated document, mobilization and InfoManager workers report random process-scoped IDs, status, team and active task/job.
+- Admin API: `/api/v1/admin/observability/workers`; stale status is calculated after 90 seconds without a heartbeat.
+- Deploy updated workers and apply migration 008 to see live heartbeats. Existing deployments will not report until restarted.
 
 ## Admin Intelligence & Worker Security
 - Admin-only API endpoints: `/api/v1/admin/observability/overview` and `/api/v1/admin/observability/activity`.
