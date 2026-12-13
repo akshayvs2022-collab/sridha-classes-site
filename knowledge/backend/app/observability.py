@@ -1,6 +1,7 @@
 """Admin-only operational intelligence: audit trail and current pipeline status."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from .security import require_staff, admin_client
+from .worker_security import redact_url
 
 router=APIRouter(prefix="/api/v1/admin/observability",tags=["admin-observability"])
 
@@ -52,6 +53,10 @@ def records(limit:int=Query(default=50,ge=1,le=200),staff=Depends(require_staff)
         sources=client.table("source_catalog").select(
             "id,name,source_kind,base_url,domain_id,collection_method,rights_policy,enabled,last_checked_at,next_run_at"
         ).order("created_at",desc=True).limit(limit).execute().data or []
+        for item in collected:
+            if item.get("canonical_url"): item["canonical_url"]=redact_url(item["canonical_url"])
+        for source in sources:
+            if source.get("base_url"): source["base_url"]=redact_url(source["base_url"])
         return {"knowledge_records":knowledge,"collected_items":collected,"registered_sources":sources}
     except Exception:
         raise HTTPException(status_code=503,detail="Admin records are unavailable; apply the latest database migrations")
