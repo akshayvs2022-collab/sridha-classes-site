@@ -9,19 +9,31 @@ from datetime import datetime, timezone
 
 TEAMS=("deduplication","classification","metadata","rights_provenance","quality_review","database_structuring")
 DOMAIN_KEYWORDS={
- "mathematics":("mathematics","math","algebra","calculus","geometry","theorem","equation","number theory","statistics"),
- "natural-sciences":("physics","chemistry","biology","astronomy","experiment","molecule","species"),
- "technology-computing":("computer","software","artificial intelligence","machine learning","algorithm","robotics","cybersecurity"),
- "history-civilizations":("history","civilization","archaeology","ancient","medieval","empire","historical"),
- "philosophy-ethics":("philosophy","ethics","epistemology","metaphysics","logic"),
- "languages-literature":("literature","language","linguistics","poetry","novel","translation"),
- "geography-environment":("geography","climate","ecology","biodiversity","environment","sustainability"),
- "economics-society":("economics","economy","society","politics","law","international relations","policy"),
- "arts-culture":("art","music","design","architecture","film","culture"),
- "health-life-sciences":("health","medicine","public health","anatomy","physiology","epidemiology"),
- "research-discovery":("research","study","journal","paper","dataset","scientific method"),
- "learning-education":("education","learning","teaching","pedagogy","assessment","curriculum","exam")
+ "mathematics":("mathematics","math","algebra","calculus","geometry","theorem","equation","number theory","statistics","गणित","बीजगणित","ज्यामिति","कलन","सांख्यिकी"),
+ "natural-sciences":("physics","chemistry","biology","astronomy","experiment","molecule","species","भौतिकी","रसायन","जीवविज्ञान","खगोल","प्रयोग"),
+ "technology-computing":("computer","software","artificial intelligence","machine learning","algorithm","robotics","cybersecurity","कंप्यूटर","सॉफ्टवेयर","कृत्रिम बुद्धिमत्ता","मशीन लर्निंग","एल्गोरिदम","रोबोटिक्स"),
+ "history-civilizations":("history","civilization","archaeology","ancient","medieval","empire","historical","इतिहास","सभ्यता","पुरातत्व","प्राचीन","मध्यकालीन","साम्राज्य"),
+ "philosophy-ethics":("philosophy","ethics","epistemology","metaphysics","logic","दर्शन","नैतिकता","तर्कशास्त्र"),
+ "languages-literature":("literature","language","linguistics","poetry","novel","translation","साहित्य","भाषा","भाषाविज्ञान","कविता","उपन्यास","अनुवाद"),
+ "geography-environment":("geography","climate","ecology","biodiversity","environment","sustainability","भूगोल","जलवायु","पारिस्थितिकी","जैव विविधता","पर्यावरण"),
+ "economics-society":("economics","economy","society","politics","law","international relations","policy","अर्थशास्त्र","अर्थव्यवस्था","समाज","राजनीति","कानून","अंतरराष्ट्रीय संबंध"),
+ "arts-culture":("art","music","design","architecture","film","culture","कला","संगीत","डिजाइन","वास्तुकला","सिनेमा","संस्कृति"),
+ "health-life-sciences":("health","medicine","public health","anatomy","physiology","epidemiology","स्वास्थ्य","चिकित्सा","जन स्वास्थ्य","शरीर रचना","शरीर क्रिया"),
+ "research-discovery":("research","study","journal","paper","dataset","scientific method","अनुसंधान","शोध","अध्ययन","शोधपत्र","वैज्ञानिक विधि"),
+ "learning-education":("education","learning","teaching","pedagogy","assessment","curriculum","exam","शिक्षा","अधिगम","सीखना","शिक्षण","पाठ्यक्रम","परीक्षा")
 }
+def classify_text(text):
+    text=norm(text).casefold()
+    scores={domain:sum(1 for term in terms if term.casefold() in text) for domain,terms in DOMAIN_KEYWORDS.items()}
+    ranked=sorted(scores.items(),key=lambda item:(-item[1],item[0]))
+    top=ranked[0]
+    total=sum(scores.values())
+    confidence=round(top[1]/max(1,total),3)
+    second=ranked[1][1] if len(ranked)>1 else 0
+    # Rule-based evidence is a suggestion, not a semantic fact-check.
+    accepted=top[1]>=1 and (top[1]-second)>=1 and confidence>=0.5
+    return {"domain_id":top[0] if accepted else None,"confidence":confidence,"method":"bilingual_keyword_evidence_v2","needs_human_review":not accepted,"scores":scores,"alternatives":[{"domain_id":d,"score":s} for d,s in ranked[:3]]}
+
 def now(): return datetime.now(timezone.utc).isoformat()
 def norm(value): return re.sub(r"\s+"," ",(value or "")).strip()
 def stable_hash(item):
@@ -52,14 +64,10 @@ def process_task(client,team,task):
             status="completed"
 
     elif team=="classification":
-        text=(title+" "+description+" "+body).lower()
-        scores={domain:sum(1 for word in words if word in text) for domain,words in DOMAIN_KEYWORDS.items()}
-        ranked=sorted(scores.items(),key=lambda x:x[1],reverse=True)
-        chosen=ranked[0] if ranked and ranked[0][1]>0 else ("research-discovery",0)
-        confidence=round(chosen[1]/max(1,sum(scores.values())),3)
-        output={"domain_id":chosen[0],"confidence":confidence,"method":"transparent_keyword_rules","alternatives":[{"domain_id":d,"score":s} for d,s in ranked[:3]]}
-        if chosen[1]==0:
-            status="needs_human_review"; notes="No confident taxonomy match; human classification required."
+        output=classify_text(title+" "+description+" "+body)
+        if output["needs_human_review"]:
+            status="needs_human_review"
+            notes="Classification evidence is ambiguous or insufficient; human classification required."
 
     elif team=="metadata":
         language="und"
