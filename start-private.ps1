@@ -2,6 +2,7 @@
 # Binds ONLY to this laptop's Tailscale IP (not public internet or ordinary LAN).
 
 $ErrorActionPreference = "Stop"
+Set-Location -LiteralPath $PSScriptRoot
 $tailscale = Get-Command "tailscale.exe" -ErrorAction SilentlyContinue
 if (-not $tailscale) {
   $candidate = Join-Path $env:ProgramFiles "Tailscale\tailscale.exe"
