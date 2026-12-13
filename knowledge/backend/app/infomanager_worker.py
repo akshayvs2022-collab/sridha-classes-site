@@ -39,13 +39,17 @@ def process_task(client,team,task):
 
     if team=="deduplication":
         digest=task.get("content_sha256") or stable_hash(task)
-        query=client.table("harvested_items").select("id,canonical_url,content_sha256").neq("id",item_id).limit(500)
-        candidates=query.execute().data or []
-        duplicate=next((x for x in candidates if (task.get("canonical_url") and x.get("canonical_url")==task.get("canonical_url")) or (digest and x.get("content_sha256")==digest)),None)
+        duplicate=None
+        if task.get("canonical_url"):
+            matches=client.table("harvested_items").select("id").eq("canonical_url",task["canonical_url"]).neq("id",item_id).limit(1).execute().data or []
+            duplicate=matches[0] if matches else None
+        if duplicate is None and digest:
+            matches=client.table("harvested_items").select("id").eq("content_sha256",digest).neq("id",item_id).limit(1).execute().data or []
+            duplicate=matches[0] if matches else None
         output={"content_sha256":digest,"duplicate_of":duplicate["id"] if duplicate else None}
+        client.table("harvested_items").update({"status":"duplicate" if duplicate else "processing","content_sha256":digest}).eq("id",item_id).execute()
         if duplicate:
             status="completed"
-            client.table("harvested_items").update({"status":"duplicate","content_sha256":digest}).eq("id",item_id).execute()
 
     elif team=="classification":
         text=(title+" "+description+" "+body).lower()
