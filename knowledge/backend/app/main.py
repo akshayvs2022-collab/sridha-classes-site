@@ -5,6 +5,10 @@ from uuid import uuid4
 import hashlib
 from .config import settings
 from .security import require_staff,admin_client
+from .review import router as review_router
+from .publish import router as publish_router
+from .jobs import router as jobs_router
+from .health import router as health_router
 app=FastAPI(title="SRIDHA CLASSES Knowledge API",version="0.1.0")
 origins=[x.strip() for x in settings.cors_origins.split(",") if x.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=True,allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
@@ -40,3 +44,8 @@ async def upload_document(file:UploadFile=File(...),staff=Depends(require_staff)
   try: client.storage.from_(settings.knowledge_storage_bucket).remove([key])
   except Exception: pass
   raise HTTPException(status_code=503,detail="Upload registration failed. Check migrations and private bucket.")
+
+app.include_router(review_router)
+app.include_router(publish_router)
+app.include_router(jobs_router)
+app.include_router(health_router)
