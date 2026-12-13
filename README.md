@@ -47,44 +47,45 @@ python3 -m http.server 8000
 
 ---
 
-## 3. Deploy to GitHub Pages (exact steps)
+## 3. Private access from your laptop and phone
 
-1. **Create the repository** — github.com → **New repository** → name it `sridha-classes-site`
-   (or `<your-username>.github.io` if you want the site at the root domain) → Public → **Create**.
-2. **Upload the files** — on the repo page click **Add file → Upload files**, drag in *everything inside*
-   `sridha-classes-site/` (the `index.html`, all `.html` pages, `assets/`, `404.html`, `robots.txt`,
-   `sitemap.xml`, `.nojekyll`, `README.md`), then **Commit changes**.
-   *Alternatively, with git:*
-   ```bash
-   cd sridha-classes-site
-   git init
-   git add .
-   git commit -m "SRIDHA CLASSES website"
-   git branch -M main
-   git remote add origin https://github.com/<username>/sridha-classes-site.git
-   git push -u origin main
+This project is intended for **personal/private use**. Keep the GitHub repository private. Do not enable
+GitHub Pages or publish this folder to a public static host.
+
+### One-time setup
+
+1. Install Tailscale on your Windows laptop: https://tailscale.com/download/windows
+2. Sign in and connect the laptop to your personal Tailscale network (tailnet).
+3. Install the Tailscale app on your Android/iPhone: https://tailscale.com/download
+4. Sign in on the phone using the **same account** as the laptop.
+5. Confirm both devices appear in your Tailscale admin console: https://login.tailscale.com/admin/machines
+
+### Start the website on Windows 11
+
+1. Open this project folder in File Explorer.
+2. Right-click `start-private.ps1` and choose **Run with PowerShell**. If Windows blocks the script,
+   open PowerShell in this folder and run:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\start-private.ps1
    ```
-   > The `.nojekyll` file must be uploaded too. It stops GitHub from running Jekyll and keeps every
-   > file (including folders starting with `_`) served exactly as-is. If your file manager hides it,
-   > it is still in the ZIP — use `git add .` or enable "show hidden files".
-3. **Turn on Pages** — repo → **Settings → Pages** → *Build and deployment* → **Source: Deploy from a
-   branch** → **Branch: `main`**, folder **`/ (root)`** → **Save**.
-4. **Wait ~1 minute**, then open `https://<username>.github.io/sridha-classes-site/`.
-   Every page is reachable from the menu; `404.html` is picked up automatically by GitHub Pages.
-5. **Custom domain (optional)** — Settings → Pages → **Custom domain**, enter e.g.
-   `www.sridhaclasses.in` → **Save**. GitHub creates a `CNAME` file in the repo — keep it.
-   At your domain registrar add:
-   - `CNAME` record: `www` → `<username>.github.io`
-   - For the apex domain (`sridhaclasses.in`): four `A` records → `185.199.108.153`,
-     `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   Then tick **Enforce HTTPS** (the certificate is issued automatically, usually within an hour).
+3. The script checks that Tailscale is connected, detects this laptop's Tailscale IP, and starts the
+   website on port 8000 bound **only to that Tailscale IP**.
+4. Open the printed `http://100.x.x.x:8000` address in the laptop browser and in the phone browser.
+   Keep the PowerShell window and laptop switched on while using the site. Press Ctrl+C to stop it.
 
-### After deploying
+### Important privacy and availability notes
 
-- **Update `sitemap.xml` and `robots.txt`** — both contain the placeholder host
-  `https://sridhaclasses.github.io/sridha-classes-site/`. Replace it with your real URL.
-- Test the site on a phone at 360 px width; the layout is mobile-first with a hamburger menu.
+- The phone must have Tailscale connected and use the same tailnet. Do not share the Tailscale network
+  with people who should not access this site.
+- The laptop must be awake, connected to the internet, and running the server script. This is not
+  cloud hosting and will not work while the laptop is shut down.
+- The script binds to the laptop's Tailscale IP, not its public IP. Do not configure router port
+  forwarding for this website.
+- This static website has no login system or backend; private access is provided by the Tailscale
+  network boundary. The enquiry form only opens WhatsApp and does not store submissions.
+- If the server is stopped, start the script again. The Tailscale IP can be checked in the Tailscale app.
 
+---
 ---
 
 ## 4. Editing content
