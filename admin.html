@@ -35,6 +35,21 @@
     <section id="dashboard" hidden>
       <div class="page-heading"><div><div class="eyebrow">OPERATIONS OVERVIEW</div><h1>Knowledge House Control Room</h1><p class="muted">Live pipeline status, collected knowledge and an auditable activity trail.</p></div><div><button id="recover-btn" class="btn btn-quiet" type="button">Recover stale jobs</button> <button id="refresh-btn" class="btn btn-primary">Refresh data</button></div></div>
       <p id="dashboard-message" class="message" role="status"></p>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Upload knowledge source</h2><p class="muted">PDF, DOCX, TXT or Markdown · maximum size follows backend configuration. Uploads enter private draft processing; nothing is auto-published.</p></div></div>
+        <form id="document-upload-form" class="upload-form">
+          <label for="source-file">Select source document</label>
+          <input id="source-file" type="file" accept=".pdf,.docx,.txt,.md" required>
+          <button id="upload-btn" class="btn btn-primary" type="submit">Upload and queue</button>
+        </form>
+        <p id="upload-message" class="message" role="status"></p>
+        <p id="upload-job" class="muted"></p>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2>Human review queue</h2><p class="muted">Reviewers verify records; only an administrator can publish verified records.</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>Title</th><th>Domain</th><th>Review status</th><th>Publication</th><th>Decision</th></tr></thead><tbody id="review-body"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+        <p id="review-message" class="message" role="status"></p>
+      </section>
       <h2>Worker fleet</h2><section class="panel"><div class="table-scroll"><table><thead><tr><th>Worker ID</th><th>Type</th><th>Team</th><th>Status</th><th>Current task/job</th><th>Last heartbeat</th><th>Health</th></tr></thead><tbody id="workers-body"><tr><td colspan="7">Loading…</td></tr></tbody></table></div></section>
       <h2>Document ingestion</h2><div id="document-stats" class="stats"></div>
       <h2>Knowledge mobilization</h2><div id="mobilization-stats" class="stats"></div>
