@@ -18,7 +18,7 @@ Open Supabase Dashboard → SQL Editor. For each migration below, open the file 
 12. migrations/012_replace_security_definer_role_helper.sql — removes the exposed SECURITY DEFINER role-check RPC and uses RLS-aware predicates.
 13. migrations/013_optimize_public_and_staff_read_policies.sql — removes overlapping public/staff SELECT policies.
 14. migrations/014_public_domain_catalogue_grant.sql — grants anonymous/authenticated SELECT on the public subject taxonomy; the existing RLS policy still controls row visibility.
-Afterward verify tables in Table Editor and confirm the private Storage bucket named knowledge-source-files exists.
+Live application: migrations 001–014 have been applied and verified in the connected Supabase project. The private Storage bucket named knowledge-source-files exists.
 
 ## Bootstrap the first administrator
 1. In Supabase Dashboard, open Authentication → Users and create/invite your own account.
@@ -43,7 +43,7 @@ Do not paste the UUID, database password, or secret keys into public source file
 The API and worker are in knowledge/backend. See backend/README.md and backend/WORKER.md. Configure secrets in the hosting provider's environment settings, never in GitHub. Deploy the API as a web service and the queue worker as a separate background worker. Configure CORS with the actual site origin. The worker must be running to process queued documents.
 
 ## Mobilization and InfoManager architecture\n- Mobilization workers are intended to collect metadata or content only from registered, enabled sources and permitted access methods. The source registry is disabled by default; each source must be reviewed and enabled deliberately.\n- Every harvested item automatically creates an InfoManager job and tasks for deduplication, classification, metadata, rights/provenance, quality review, and database structuring.\n- This migration creates the queues and assignment trigger; it does not yet provide a live global crawler or complete InfoManager processing runtime. Those require source-specific connectors, network safety controls, and the specialist processing service.\n- Copyrighted content without permission must remain metadata-only or be rejected according to source policy. Unknown rights are never treated as permission. Human review remains mandatory before publication.\n\n## Current status
-Migrations and application code are committed, but SQL must still be executed manually in Supabase and backend/worker services must be deployed. No live database, storage bucket, API, or worker deployment is claimed until those steps are confirmed.
+Database migrations and storage are live and verified in Supabase. The FastAPI service and background workers are not deployed; admin dashboard operations and document processing remain unavailable until a backend execution environment is configured and health-checked.
 
 ## Worker Failure Recovery
 - Migration 009 adds a service-role-only recovery function for jobs left in `processing` after a worker stops reporting.
@@ -71,12 +71,12 @@ Migrations and application code are committed, but SQL must still be executed ma
 - Migration 010 replaces the InfoManager claim function so each task increments its attempt counter and cannot be claimed beyond its configured retry budget.
 - InfoManager processing exceptions are requeued while attempts remain; exhausted tasks become failed and the InfoManager job is routed to human review.
 - Stale mobilization recovery now advances a source schedule only when a job becomes terminal during that recovery call, not because of historical lease-expired failures.
-- Apply migration 010 after migration 009. These changes are committed code only until the SQL is run in Supabase and updated workers are deployed.
+- Apply migration 010 after migration 009. Migration 010 is included in the live applied migration history; updated workers still need deployment or local execution.
 
 
 ## Live Supabase verification (2026-12-13)
 - Project `sridha-knowledge-house` is active and connected.
-- Migrations 001–013 are recorded in Supabase migration history.
+- Migrations 001–014 are recorded in Supabase migration history, including the public domain catalogue grant.
 - Public schema has 16 tables; RLS is enabled on all 16.
 - Seeded taxonomy: 13 domain rows (12 subject domains plus the unclassified holding domain) and 87 topics.
 - Private Storage bucket `knowledge-source-files` exists with a 50 MiB limit and PDF/DOCX/TXT/Markdown MIME allow-list.
