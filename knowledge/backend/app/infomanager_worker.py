@@ -159,8 +159,19 @@ def process_one(client,team,worker_id=None):
             final_status="needs_human_review" if any(x["status"] in ("needs_human_review","failed") for x in remaining) else "completed"
             client.table("info_jobs").update({"status":final_status,"completed_at":now(),"result_report":{"tasks":remaining}}).eq("id",task["info_job_id"]).execute()
     except Exception as exc:
-        client.table("info_tasks").update({"status":"failed","notes":f"{type(exc).__name__}: {redact_text(exc,900)}","completed_at":now()}).eq("id",task["task_id"]).execute()
-        client.table("info_jobs").update({"error_detail":[{"team":team,"error":redact_text(exc,900)}]}).eq("id",task["info_job_id"]).execute()
+        # Claiming increments attempt_count in the database. Requeue only while
+        # the bounded task retry budget remains; otherwise stop for human review.
+        attempt_row=client.table("info_tasks").select("attempt_count,max_attempts").eq("id",task["task_id"]).maybe_single().execute().data or {}
+        attempts=int(attempt_row.get("attempt_count") or 1)
+        max_attempts=int(attempt_row.get("max_attempts") or 3)
+        retry=attempts < max_attempts
+        client.table("info_tasks").update({
+            "status":"queued" if retry else "failed",
+            "notes":f"{type(exc).__name__}: {redact_text(exc,900)}",
+            "completed_at":None if retry else now(),
+            "started_at":None if retry else task.get("started_at")
+        }).eq("id",task["task_id"]).execute()
+        client.table("info_jobs").update({"status":"processing" if retry else "needs_human_review","completed_at":None if retry else now(),"error_detail":[{"team":team,"error":redact_text(exc,900),"attempt":attempts,"retrying":retry}]}).eq("id",task["info_job_id"]).execute()
         remaining=client.table("info_tasks").select("team_name,status").eq("info_job_id",task["info_job_id"]).execute().data or []
         terminal=("completed","needs_human_review","rejected","failed","skipped")
         if all(x["status"] in terminal for x in remaining):
