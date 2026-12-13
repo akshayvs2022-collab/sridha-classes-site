@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "SRIDHA CLASSES Knowledge Domains",
+  "description": "Initial subject taxonomy. Topics are navigation categories, not a claim that learning content is already available.",
+  "domains": [
+    {"id":"mathematics","name":"Mathematics","group":"science-technology","topics":["Arithmetic","Algebra","Geometry","Trigonometry","Calculus","Linear Algebra","Differential Equations","Probability","Statistics","Number Theory","Discrete Mathematics","Applied Mathematics"]},
+    {"id":"natural-sciences","name":"Natural Sciences","group":"science-technology","topics":["Physics","Chemistry","Biology","Astronomy","Earth Science","Materials Science","Environmental Science"]},
+    {"id":"technology-computing","name":"Technology & Computing","group":"science-technology","topics":["Computer Science","Artificial Intelligence","Data Science","Software Engineering","Cybersecurity","Electronics","Robotics","Information Technology"]},
+    {"id":"history-civilizations","name":"History & Civilizations","group":"humanities","topics":["Ancient History","Medieval History","Modern History","World History","Indian History","Archaeology","Heritage Studies"]},
+    {"id":"philosophy-ethics","name":"Philosophy & Ethics","group":"humanities","topics":["Logic","Epistemology","Metaphysics","Ethics","Political Philosophy","Philosophy of Science"]},
+    {"id":"languages-literature","name":"Languages & Literature","group":"humanities","topics":["Linguistics","Hindi","English","World Languages","Literary Studies","Writing","Translation"]},
+    {"id":"geography-environment","name":"Geography & Environment","group":"society-world","topics":["Physical Geography","Human Geography","Geospatial Studies","Climate","Ecology","Biodiversity","Sustainability"]},
+    {"id":"economics-society","name":"Economics & Society","group":"society-world","topics":["Economics","Political Science","Sociology","Law","Public Administration","International Relations","Public Policy"]},
+    {"id":"arts-culture","name":"Arts & Culture","group":"society-world","topics":["Visual Arts","Music","Design","Architecture","Film Studies","Cultural Studies","Performing Arts"]},
+    {"id":"health-life-sciences","name":"Health & Life Sciences","group":"science-technology","topics":["Human Biology","Public Health","Anatomy","Physiology","Epidemiology","Health Literacy"]},
+    {"id":"research-discovery","name":"Research & Discovery","group":"learning-research","topics":["Research Methods","Scientific Method","Academic Writing","Evidence Evaluation","Open Data","Scholarly Communication"]},
+    {"id":"learning-education","name":"Learning & Education","group":"learning-research","topics":["Learning Science","Pedagogy","Assessment","Study Skills","Curriculum Design","Teacher Development","Exam Preparation"]}
+  ]
+}
