@@ -112,9 +112,8 @@ begin
   with changed as (
     update public.info_tasks
     set status=case when attempt_count < max_attempts then 'queued' else 'failed' end,
-        attempt_count=attempt_count+1,
         completed_at=case when attempt_count < max_attempts then null else now() end,
-        notes=coalesce(notes || E'\\n','') || 'Worker lease expired; recovery handler reclaimed this task.',
+        notes=coalesce(notes || E'\n','') || 'Worker lease expired; recovery handler reclaimed this task.',
         started_at=null
     where status='processing' and started_at < stale_cutoff
     returning info_job_id,status
