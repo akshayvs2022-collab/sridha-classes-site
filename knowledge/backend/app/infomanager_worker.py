@@ -6,7 +6,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from .worker_security import redact_text
-from .worker_telemetry import new_worker_id, heartbeat, mark_stopped
+from .worker_telemetry import new_worker_id, heartbeat, mark_stopped, recover_if_due
 
 
 TEAMS=("deduplication","classification","metadata","rights_provenance","quality_review","database_structuring")
@@ -180,6 +180,7 @@ def main():
     heartbeat(client,worker_id,"infomanager","starting",team_name=args.team)
     try:
         while True:
+            recover_if_due(client)
             worked=process_one(client,args.team,worker_id)
             if args.once: break
             if not worked: time.sleep(max(1,args.poll_seconds))
