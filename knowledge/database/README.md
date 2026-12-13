@@ -92,3 +92,12 @@ Database migrations and storage are live and verified in Supabase. The FastAPI s
 - One Supabase Auth user exists and has the admin role assigned in `public.user_roles`.
 - Latest Supabase advisor audit reported one remaining warning: leaked-password protection is disabled. Enable it in Dashboard → Authentication → Settings → Password Security. Do not treat the audit as fully clean until this is enabled and rechecked.
 - Backend API and worker services are not deployed. The admin browser can authenticate, but dashboard data, uploads and processing remain unavailable until the API is deployed and configured. A GitHub commit does not deploy services.
+
+
+## GitHub deployment automation update (2026-12-13)
+
+The repository now includes `supabase/migrations/` with timestamped baseline migrations 001–017. Each baseline file is byte-for-byte identical to its corresponding legacy SQL file under `knowledge/database/migrations/`, and its 14-digit version/name matches the live Supabase migration history. These are already-applied baseline migrations; do not execute or replay them manually.
+
+Supabase GitHub integration uses `supabase/migrations/` as its migration source. With the integration enabled for this repository, working directory `.`, production branch `main`, and **Deploy to production** enabled, future new migration files merged to `main` are applied automatically. The GitHub Actions workflow `.github/workflows/supabase-migrations.yml` checks migration filename format, unique versions, ordering and non-empty SQL. The native Supabase integration is the sole production migration deployer; no duplicate `supabase db push` workflow is configured.
+
+This repository update does not itself prove that a Supabase production deployment ran successfully. Verify the integration's deployment logs in Supabase Dashboard after the push. Keep existing project settings and secrets in the dashboard; no database password, access token or service-role key is stored in Git.
