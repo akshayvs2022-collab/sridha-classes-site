@@ -1,5 +1,6 @@
 """Queue worker. Run as a trusted service with service-role credentials only."""
 import argparse,json,tempfile,time
+from datetime import datetime,timezone
 from pathlib import Path
 from .security import admin_client
 from .config import settings
@@ -28,9 +29,9 @@ def process_one(client,ocr=False):
             for start in range(0,len(records),100):
                 client.table("knowledge_records").upsert(records[start:start+100],on_conflict="id").execute()
         warning_units=[{"unit":i+1,"warnings":w} for i,(_,_,_,w) in enumerate(units) if w]
-        report={"units_detected":len(units),"records_created":len(records),"empty_units":len(units)-len(records),"coverage_ratio":round(len(units)/len(units),4) if units else 0,"warnings":warning_units}
+        report={"units_detected":len(units),"records_created":len(records),"empty_units":len(units)-len(records),"coverage_ratio":round(len(records)/len(units),4) if units else 0,"warnings":warning_units}
         status="completed_with_warnings" if warning_units else "completed"
-        client.table("ingestion_jobs").update({"status":status,"units_total":len(units),"units_extracted":len(records),"quality_report":report,"completed_at":"now()"}).eq("id",job_id).execute()
+        client.table("ingestion_jobs").update({"status":status,"units_total":len(units),"units_extracted":len(records),"quality_report":report,"completed_at":datetime.now(timezone.utc).isoformat()}).eq("id",job_id).execute()
         client.table("documents").update({"processing_status":status}).eq("id",document_id).execute()
     except Exception as exc:
         detail=[{"type":type(exc).__name__,"message":str(exc)[:1000]}]
