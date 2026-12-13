@@ -9,7 +9,7 @@ Last updated: 2026-12-13
 - Shared learner account page: `account.html` (email/password sign-up, sign-in and sign-out via Supabase Auth).
 - Division administration: `admin-divisions.html` (staff-gated course authoring/publishing, research review status, and community post moderation).
 - Shared learner client and division workflows: `assets/platform.js`, `assets/divisions.js`.
-- Digital Academy supports published course discovery and learner enrolment. Staff can create/publish courses and add draft lessons in `admin-divisions.html`; lesson publication, lesson player and learner progress UX are not yet complete.
+- Digital Academy supports published course discovery, learner enrolment, lesson viewing and completion tracking. Staff can create/publish courses and lessons in `admin-divisions.html`.
 - AI Learning stores private learner sessions and questions. It does not generate AI answers until a model provider and secure server-side inference endpoint are configured.
 - Research Centre accepts private research submissions and supports reviewer status changes.
 - Learning Community accepts pending posts and exposes published posts only. Admin/reviewer moderation is available.
