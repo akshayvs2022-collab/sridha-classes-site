@@ -5,6 +5,7 @@ import re
 import time
 import uuid
 from datetime import datetime, timezone
+from .worker_security import redact_text
 
 
 TEAMS=("deduplication","classification","metadata","rights_provenance","quality_review","database_structuring")
@@ -153,8 +154,8 @@ def process_one(client,team):
             final_status="needs_human_review" if any(x["status"] in ("needs_human_review","failed") for x in remaining) else "completed"
             client.table("info_jobs").update({"status":final_status,"completed_at":now(),"result_report":{"tasks":remaining}}).eq("id",task["info_job_id"]).execute()
     except Exception as exc:
-        client.table("info_tasks").update({"status":"failed","notes":f"{type(exc).__name__}: {str(exc)[:900]}","completed_at":now()}).eq("id",task["task_id"]).execute()
-        client.table("info_jobs").update({"error_detail":[{"team":team,"error":str(exc)[:900]}]}).eq("id",task["info_job_id"]).execute()
+        client.table("info_tasks").update({"status":"failed","notes":f"{type(exc).__name__}: {redact_text(exc,900)}","completed_at":now()}).eq("id",task["task_id"]).execute()
+        client.table("info_jobs").update({"error_detail":[{"team":team,"error":redact_text(exc,900)}]}).eq("id",task["info_job_id"]).execute()
         remaining=client.table("info_tasks").select("team_name,status").eq("info_job_id",task["info_job_id"]).execute().data or []
         terminal=("completed","needs_human_review","rejected","failed","skipped")
         if all(x["status"] in terminal for x in remaining):
@@ -167,7 +168,6 @@ def main():
     parser.add_argument("--poll-seconds",type=float,default=5)
     parser.add_argument("--once",action="store_true")
     args=parser.parse_args()
-    from .security import admin_client
     from .security import admin_client
     client=admin_client()
     while True:
