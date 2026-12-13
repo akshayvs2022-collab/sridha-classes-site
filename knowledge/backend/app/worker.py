@@ -35,7 +35,7 @@ def process_one(client,ocr=False):
         client.table("documents").update({"processing_status":status}).eq("id",document_id).execute()
     except Exception as exc:
         detail=[{"type":type(exc).__name__,"message":str(exc)[:1000]}]
-        client.table("ingestion_jobs").update({"status":"failed","error_detail":detail,"completed_at":"now()"}).eq("id",job_id).execute()
+        client.table("ingestion_jobs").update({"status":"failed","error_detail":detail,"completed_at":datetime.now(timezone.utc).isoformat()}).eq("id",job_id).execute()
         client.table("documents").update({"processing_status":"failed"}).eq("id",document_id).execute()
     return True
 
