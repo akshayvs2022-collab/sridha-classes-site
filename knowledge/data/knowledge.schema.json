@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sridha-classes.example/schemas/knowledge-record.schema.json",
+  "title": "SRIDHA CLASSES Knowledge Record",
+  "description": "Portable metadata contract for a source-traceable knowledge item. This schema does not assert that content is verified.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "domain_id", "content_type", "language", "source", "review"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,119}$"},
+    "title": {"type": "string", "minLength": 3, "maxLength": 300},
+    "summary": {"type": "string", "maxLength": 3000},
+    "domain_id": {"type": "string", "minLength": 2},
+    "topic_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "content_type": {"enum": ["article", "book", "chapter", "research_paper", "lecture", "video", "dataset", "primary_source", "question_set", "course", "other"]},
+    "language": {"type": "string", "description": "BCP 47 language tag, e.g. en, hi, hi-IN"},
+    "authors": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name"], "properties": {"name": {"type": "string"}, "role": {"type": "string"}, "orcid": {"type": "string"}}}},
+    "published_at": {"type": ["string", "null"], "format": "date"},
+    "updated_at": {"type": ["string", "null"], "format": "date"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type", "title"],
+      "properties": {
+        "source_type": {"enum": ["official", "academic", "publisher", "institutional", "primary", "community", "user_submitted", "other"]},
+        "title": {"type": "string"},
+        "publisher": {"type": "string"},
+        "url": {"type": "string", "format": "uri"},
+        "accessed_at": {"type": ["string", "null"], "format": "date"},
+        "citation": {"type": "string"},
+        "page_or_section": {"type": "string"}
+      }
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["public_domain", "open_license", "permission_granted", "all_rights_reserved", "unknown"]},
+        "license": {"type": "string"},
+        "attribution": {"type": "string"},
+        "permission_note": {"type": "string"}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {"enum": ["unreviewed", "in_review", "verified", "needs_correction", "rejected"]},
+        "reviewer": {"type": "string"},
+        "reviewed_at": {"type": ["string", "null"], "format": "date"},
+        "review_notes": {"type": "string"}
+      }
+    },
+    "content_location": {"type": "string", "description": "Internal storage key or relative path; do not put private credentials here."},
+    "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "related_record_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "created_at": {"type": "string", "format": "date-time"},
+    "record_version": {"type": "integer", "minimum": 1}
+  }
+}
