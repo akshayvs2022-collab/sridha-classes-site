@@ -21,7 +21,10 @@ Docs: http://127.0.0.1:8080/docs
 - GET /api/v1/search?q=...: published and verified full-text search only.
 - POST /api/v1/admin/documents: staff-only upload to private Supabase Storage and create a queued ingestion job.
 
-Admin upload requires a valid Supabase access token and admin/editor/reviewer role in user_roles. No unauthenticated upload route exists.
+Admin upload requires a valid Supabase access token and admin/editor/reviewer role in user_roles. No unauthenticated upload route exists. File extensions are allow-listed and upload size is bounded. SHA-256 duplicates are detected before upload; the database unique constraint protects stored document identity.
 
-## Implementation boundary
-The API creates a queued ingestion job but does not yet run a background worker or persist extracted page records. The local parser remains a separate CLI. A future worker service must safely claim queued jobs, parse documents, persist page-level draft records, and update job state. GitHub commits do not deploy this service; configure secrets and deploy to a trusted host before connecting the public website.
+## Tests
+    py -m unittest discover -s knowledge/backend/tests -v
+
+## Deployment boundary
+Deploy this API as a trusted web service and the separate worker using worker.Dockerfile. Configure secrets only in the host's secret environment. The worker claims jobs through a service-role-only SQL function, extracts document units and persists draft records. OCR additionally requires Tesseract and pytesseract/Pillow in the worker image. Failed jobs are marked for administrator inspection; automated retry/backoff is not enabled. GitHub commits do not deploy services.
