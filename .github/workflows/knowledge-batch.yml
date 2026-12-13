@@ -1,0 +1,56 @@
+name: SRIDHA Knowledge Batch
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sridha-knowledge-batch
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      KNOWLEDGE_STORAGE_BUCKET: knowledge-source-files
+    steps:
+      - name: Checkout private repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: knowledge/backend/requirements.txt
+
+      - name: Install backend and extraction dependencies
+        run: python -m pip install -r knowledge/backend/requirements.txt
+
+      - name: Validate required secrets
+        run: |
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+
+      - name: Process one queued document
+        run: python -m knowledge.backend.app.worker --once
+
+      - name: Run approved-source metadata mobilization once
+        run: python -m knowledge.backend.app.mobilization_worker --once
+
+      - name: Run InfoManager specialist batch in dependency order
+        shell: bash
+        run: |
+          set -euo pipefail
+          for team in deduplication classification metadata rights_provenance quality_review database_structuring; do
+            python -m knowledge.backend.app.infomanager_worker --team "$team" --once
+          done
