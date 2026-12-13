@@ -168,7 +168,7 @@ begin
         s.rate_limit_seconds,picked.attempt_count+1,picked.max_attempts
  from public.source_catalog s where s.id=picked.source_id;
 end;
-$$;
+$func$;
 
 create or replace function public.claim_next_info_task(p_team_name text)
 returns table(task_id uuid,info_job_id uuid,harvested_item_id uuid,task_team text,title text,description text,content_text text,metadata jsonb,canonical_url text,rights_status text,license text,collection_mode text,content_sha256 text)
@@ -194,7 +194,7 @@ begin
  join public.harvested_items h on h.id=j.harvested_item_id
  where j.id=picked.info_job_id;
 end;
-$$;
+$func$;
 
 revoke all on function public.claim_next_mobilization_job(text) from public,anon,authenticated;
 revoke all on function public.claim_next_info_task(text) from public,anon,authenticated;
