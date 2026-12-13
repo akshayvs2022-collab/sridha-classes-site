@@ -4,4 +4,4 @@ COPY knowledge/backend/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 COPY knowledge /app/knowledge
 ENV PYTHONUNBUFFERED=1
-CMD ["python","-m","knowledge.backend.app.worker"]
+CMD ["python","-m","knowledge.backend.app.manager"]
