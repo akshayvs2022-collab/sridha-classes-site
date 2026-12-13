@@ -93,6 +93,33 @@ create index if not exists harvested_items_status_idx on public.harvested_items(
 create index if not exists info_jobs_queue_idx on public.info_jobs(status,priority,created_at);
 create index if not exists info_tasks_queue_idx on public.info_tasks(team_name,status,created_at);
 
+create or replace function public.enqueue_infomanager_teams()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+declare new_job uuid;
+begin
+ insert into public.info_jobs(harvested_item_id,status)
+ values (new.id,'queued')
+ on conflict (harvested_item_id) do update set harvested_item_id=excluded.harvested_item_id
+ returning id into new_job;
+
+ insert into public.info_tasks(info_job_id,team_name) values
+ (new_job,'deduplication'),
+ (new_job,'classification'),
+ (new_job,'metadata'),
+ (new_job,'rights_provenance'),
+ (new_job,'quality_review'),
+ (new_job,'database_structuring')
+ on conflict (info_job_id,team_name) do nothing;
+ return new;
+end;
+$;
+
+drop trigger if exists harvested_item_enqueue_infomanager on public.harvested_items;
+create trigger harvested_item_enqueue_infomanager
+after insert on public.harvested_items
+for each row execute function public.enqueue_infomanager_teams();
+
 alter table public.source_catalog enable row level security;
 alter table public.mobilization_jobs enable row level security;
 alter table public.harvested_items enable row level security;
