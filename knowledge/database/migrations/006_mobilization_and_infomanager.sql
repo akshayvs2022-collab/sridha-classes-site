@@ -188,7 +188,7 @@ begin
      or (p_team_name='quality_review' and 4=(select count(*) from public.info_tasks pre
           where pre.info_job_id=t.info_job_id
             and pre.team_name in ('deduplication','classification','metadata','rights_provenance')
-            and pre.status in ('completed','needs_human_review')))
+            and pre.status in ('completed','needs_human_review','failed','skipped')))
      or (p_team_name='database_structuring' and exists (
           select 1 from public.info_tasks q
           where q.info_job_id=t.info_job_id and q.team_name='quality_review'
