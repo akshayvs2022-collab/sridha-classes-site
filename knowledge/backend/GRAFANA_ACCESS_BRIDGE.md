@@ -1,4 +1,4 @@
-# SRIDHA Grafana Access Bridge — M1
+# SRIDHA Grafana Access Bridge — M2
 
 ## Current integration boundary
 
@@ -7,41 +7,39 @@ The existing GitHub Actions workflow sends operational events and worker snapsho
 - `GRAFANA_LOKI_USER`
 - `GRAFANA_LOKI_TOKEN`
 
-Those credentials are for Loki ingestion. They are not treated as Grafana HTTP API credentials.
+Those credentials are for Loki ingestion. They are not Grafana HTTP API credentials.
 
 ## Separate read-only API authentication
 
-The bridge uses:
+The backend uses:
 - `GRAFANA_URL`: Grafana Cloud stack base URL, e.g. `https://<stack>.grafana.net`
-- `GRAFANA_SERVICE_ACCOUNT_TOKEN`: a Grafana service-account token with the minimum `orgs:read` permission needed for the diagnostic request.
+- `GRAFANA_SERVICE_ACCOUNT_TOKEN`: a Grafana service-account token with the minimum `orgs:read` permission for `GET /api/org`.
 
-Do not reuse or rename the Loki push token. Store the service-account token only in a trusted secret store or server environment. Never place it in browser JavaScript, commit it, or paste it into chat.
+These values are read only by the trusted FastAPI server. The token is represented as a Pydantic `SecretStr` in settings and is never returned by the endpoint. Do not reuse or rename the Loki push token. Never put the service-account token in browser JavaScript, commit it, or paste it into chat.
 
-## M1 diagnostic
+## M2 administrator diagnostic endpoint
 
-`app/grafana_connection.py` performs one read-only `GET /api/org` request. It returns only a sanitized status:
-- `not_configured`
-- `invalid_configuration`
-- `connected`
-- `authentication_failed` (HTTP 401)
-- `permission_denied` (HTTP 403)
-- `endpoint_not_found` (HTTP 404)
-- `unreachable`
+- Method: `GET`
+- Path: `/api/v1/admin/grafana/connection`
+- Authentication: Supabase Bearer access token, validated using the existing server-side Supabase Auth user lookup.
+- Authorization: only users whose server-side `user_roles.role` is exactly `admin`.
+- Behavior: one read-only Grafana `GET /api/org` request; no dashboard, alert, data-source, or Loki changes.
 
-It never returns the token, response body, organization name, or raw exception text. No dashboard, alert, data-source, or Loki data is changed or queried in M1.
+Non-admin staff receive HTTP 403. Missing Grafana settings return a sanitized `not_configured` status. The endpoint does not return tokens, organization metadata, response bodies, or raw exception text.
 
 ## Local verification
 
 From repository root:
 ```powershell
-py -m unittest knowledge.backend.tests.test_grafana_connection -v
+py -m unittest discover -s knowledge/backend/tests -v
 ```
 
-## Next milestones
+## Milestones
 
-- M2: server-side secret loading, permission validation, token rotation guidance.
+- M1: read-only Grafana API diagnostic function and unit tests.
+- M2: secret-safe server settings and administrator-only diagnostic endpoint.
 - M3: allowlisted read-only Grafana APIs (dashboards, alert rules, data sources).
-- M4: supported MCP integration, if an available host connector can be installed and authorized.
+- M4: supported MCP integration, only if an available host connector can be installed and authorized.
 - M5: scheduled diagnostics and recovery signals.
 
 A repository bridge does not itself grant ChatGPT a new connector. M4 requires a supported MCP/connector host and explicit authorization.
