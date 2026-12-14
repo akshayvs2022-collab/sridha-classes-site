@@ -18,8 +18,8 @@ _ENDPOINTS = {
 
 _FIELDS = {
     "dashboards": ("uid", "title", "uri", "url", "type", "tags", "folderUid", "folderTitle"),
-    "alerts": ("uid", "title", "ruleGroup", "folderUID", "for", "condition", "labels", "annotations", "updated"),
-    "datasources": ("id", "uid", "name", "type", "access", "url", "isDefault", "readOnly"),
+    "alerts": ("uid", "title", "ruleGroup", "folderUID", "for", "condition", "updated"),
+    "datasources": ("id", "uid", "name", "type", "access", "isDefault", "readOnly"),
 }
 
 
