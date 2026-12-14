@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import os
 
-from app.grafana_connection import diagnose_grafana_connection
-from app.grafana_readonly import read_grafana_resource
+from .grafana_connection import diagnose_grafana_connection
+from .grafana_readonly import read_grafana_resource
 
 _ALLOWED = frozenset({"dashboards", "alerts", "datasources"})
 
