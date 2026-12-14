@@ -1,4 +1,4 @@
-# SRIDHA Grafana Access Bridge — M3
+# SRIDHA Grafana Access Bridge — M4
 
 ## Current integration boundary
 
@@ -11,50 +11,67 @@ Those credentials are for Loki ingestion. They are not Grafana HTTP API credenti
 
 ## Server-side Grafana API authentication
 
-The trusted FastAPI backend reads:
+The trusted backend and local MCP process read:
 - `GRAFANA_URL`: HTTPS Grafana Cloud stack base URL.
 - `GRAFANA_SERVICE_ACCOUNT_TOKEN`: Grafana service-account token.
 
-The token is represented as Pydantic `SecretStr`. Never put it in browser JavaScript, source control, logs, or chat. Do not reuse the Loki push token.
+Never put this token in browser JavaScript, source control, logs, or chat. Do not reuse the Loki push token. Grant the service account only the read permissions needed for inventory.
 
-Grafana service-account tokens inherit the permissions assigned to their service account. Grant only read access required for the resources enabled below. Grafana permissions can be scoped by RBAC and folder/data-source resources; verify the token's effective permissions in Grafana before expecting every resource to be visible.
+## Existing administrator-only FastAPI endpoints
 
-## Administrator-only endpoints
-
-All endpoints require a Supabase Bearer access token and a server-side role lookup. Only `user_roles.role = admin` is accepted. Editors and reviewers receive HTTP 403.
+All endpoints require a Supabase Bearer access token and a server-side role lookup. Only `user_roles.role = admin` is accepted.
 
 | Method | Path | Operation |
 |---|---|---|
 | GET | `/api/v1/admin/grafana/connection` | Read-only `GET /api/org` auth check |
-| GET | `/api/v1/admin/grafana/dashboards` | Read dashboard metadata via `GET /api/search?type=dash-db&limit=100` |
-| GET | `/api/v1/admin/grafana/alerts` | Read alert-rule metadata via `GET /api/v1/provisioning/alert-rules` |
-| GET | `/api/v1/admin/grafana/datasources` | Read data-source metadata via `GET /api/datasources` |
+| GET | `/api/v1/admin/grafana/dashboards` | Dashboard metadata |
+| GET | `/api/v1/admin/grafana/alerts` | Alert-rule metadata |
+| GET | `/api/v1/admin/grafana/datasources` | Data-source metadata |
 
-The resource reader:
-- Uses a fixed internal allowlist; callers cannot supply arbitrary Grafana paths.
-- Makes GET requests only.
-- Caps each response at 1 MB and returns at most 100 items.
-- Returns only explicit metadata fields; it omits dashboard model/query payloads, alert expressions, data-source secure configuration and secrets.
-- Sanitizes 401, 403, 404, network and unexpected responses.
-- Does not create, update, delete, query, or provision Grafana resources.
+## Local MCP server (M4)
 
-These are metadata inventory endpoints, not telemetry query endpoints. The legacy Grafana HTTP API paths are used here because they provide the established list operations for these resource types; review Grafana's API migration guidance before changing them to newer API groups.
+A local stdio MCP server is provided at `app/grafana_mcp_server.py`. It exposes exactly four read-only tools:
+- `grafana_connection_status`
+- `grafana_list_dashboards`
+- `grafana_list_alerts`
+- `grafana_list_datasources`
+
+It calls the same bounded allowlisted readers as the FastAPI bridge. There is no arbitrary URL/path argument, no write tool, and no telemetry query tool. Dashboard models, alert expressions/annotations, data-source URLs and secure configuration are excluded by the existing field allowlist. Each resource response is capped at 1 MB and 100 items.
+
+### Run locally
+
+From `knowledge/backend` after installing `requirements.txt`:
+
+```powershell
+$env:GRAFANA_URL = "https://YOUR-STACK.grafana.net"
+$env:GRAFANA_SERVICE_ACCOUNT_TOKEN = "SET-IN-LOCAL-SECRET-STORE"
+python -m app.grafana_mcp_server
+```
+
+Configure the MCP client to launch this process using stdio, with its working directory set to `knowledge/backend`. Pass the two environment variables through the MCP client's protected environment/secret facility; do not commit a `.env` file containing real credentials. The command above is a local process configuration example, not a hosted deployment.
+
+## Security boundary and limitations
+
+- stdio is intended for a local MCP host that the user controls; it is not an internet-facing HTTP service.
+- The MCP server has no independent user-login layer. Local process access is controlled by the host OS and MCP client configuration.
+- ChatGPT does not automatically gain access when this code is committed. A compatible MCP host must be configured and explicitly authorized.
+- No Grafana token is included in this repository and no live Grafana API connection is claimed.
+- The tools expose inventory metadata only, not logs, metrics, dashboard query data or alert history.
 
 ## Verification
 
 From repository root:
+
 ```powershell
 py -m unittest discover -s knowledge/backend/tests -v
 ```
 
-CI runs compile checks and the backend unit-test suite on every relevant push.
+The MCP adapter tests mock Grafana HTTP access. A successful CI run verifies code/tests, not the user's live Grafana token or local MCP host setup.
 
 ## Milestones
 
 - M1: read-only Grafana API diagnostic function and unit tests.
 - M2: secret-safe server settings and administrator-only diagnostic endpoint.
 - M3: bounded allowlisted read-only dashboards, alert rules, and data-source metadata endpoints.
-- M4: supported MCP integration, only if an available host connector can be installed and authorized.
+- M4: local stdio MCP server and four read-only tools; host connection remains a user-side configuration step.
 - M5: scheduled diagnostics and recovery signals.
-
-A repository bridge does not itself grant ChatGPT a new Grafana connector. M4 requires a supported MCP/connector host and explicit authorization.
