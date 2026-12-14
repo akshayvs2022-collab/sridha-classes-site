@@ -9,7 +9,7 @@ on:
       - 'assets/admin.js'
       - '*.html'
       - '.github/workflows/knowledge-ci.yml'
-      - '.github/workflows/knowledge-ci.yml'
+      - '.github/workflows/grafana-github-monitoring.yml'
   pull_request:
     paths:
       - 'knowledge/**'
