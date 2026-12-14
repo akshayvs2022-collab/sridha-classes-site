@@ -87,3 +87,40 @@ jobs:
             --data-binary @/tmp/loki-payload.json \
             "$push_url"
           echo "Workflow event delivered to Grafana Loki."
+
+      - name: Publish worker heartbeat snapshot to Grafana Loki
+        if: ${{ github.event.workflow_run.name == 'SRIDHA Knowledge Batch' }}
+        env:
+          GRAFANA_LOKI_URL: ${{ secrets.GRAFANA_LOKI_URL }}
+          GRAFANA_LOKI_USER: ${{ secrets.GRAFANA_LOKI_USER }}
+          GRAFANA_LOKI_TOKEN: ${{ secrets.GRAFANA_LOKI_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_SERVICE_ROLE_KEY"
+          base_url="${GRAFANA_LOKI_URL%/}"
+          if [[ "$base_url" == */loki/api/v1/push ]]; then push_url="$base_url"; else push_url="$base_url/loki/api/v1/push"; fi
+          response="$(curl --fail --silent --show-error \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at,process_started_at,current_task_id,current_job_id,details&order=last_seen_at.desc&limit=100")"
+          timestamp="$(date -u +%s%N)"
+          jq -c --arg ts "$timestamp" '
+            if length == 0 then
+              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\"event\":\"worker_heartbeat_snapshot\",\"workers\":0}"]]}]}
+            else
+              {streams: (group_by([.worker_type, (.team_name // "none"), .status]) | map({
+                stream:{job:"sridha-workers",worker_type:.[0].worker_type,team:(.[0].team_name // "none"),status:.[0].status},
+                values:(map([$ts, (tojson)]))
+              }))}
+            end
+          ' <<< "$response" > /tmp/worker-heartbeats.json
+          curl --fail --silent --show-error \
+            --user "$GRAFANA_LOKI_USER:$GRAFANA_LOKI_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data-binary @/tmp/worker-heartbeats.json \
+            "$push_url"
+          echo "Worker heartbeat snapshot delivered to Grafana Loki."
