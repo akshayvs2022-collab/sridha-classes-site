@@ -3,11 +3,11 @@ import os
 import unittest
 from unittest.mock import patch
 
-from app import grafana_mcp_tools as tools
+from knowledge.backend.app import grafana_mcp_tools as tools
 
 
 class GrafanaMcpToolsTests(unittest.TestCase):
-    @patch("app.grafana_mcp_tools.diagnose_grafana_connection")
+    @patch("knowledge.backend.app.grafana_mcp_tools.diagnose_grafana_connection")
     def test_connection_status_delegates_without_exposing_env(self, diagnostic):
         diagnostic.return_value = {"status": "connected"}
         self.assertEqual(tools.connection_status(), {"status": "connected"})
