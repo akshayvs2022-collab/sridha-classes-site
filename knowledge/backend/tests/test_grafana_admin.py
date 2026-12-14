@@ -1,5 +1,11 @@
+import os
 import unittest
 from unittest.mock import patch
+
+# Keep route unit tests independent from deployment-only Supabase secrets.
+os.environ.setdefault("SUPABASE_URL", "https://example.supabase.co")
+os.environ.setdefault("SUPABASE_ANON_KEY", "test-anon-key")
+os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-key")
 
 from fastapi import HTTPException
 from pydantic import SecretStr
