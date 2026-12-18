@@ -37,7 +37,9 @@ jobs:
           node --check assets/admin.js
           node --check assets/platform.js
           node --check assets/divisions.js
-      - name: Test learner course progress UI\n        run: node --test scripts/course-progress-ui.test.cjs\n      - name: Run ingestion tests
+      - name: Test learner course progress UI
+        run: node --test scripts/course-progress-ui.test.cjs
+      - name: Run ingestion tests
         run: python -m unittest discover -s knowledge/ingestion/tests -v
       - name: Run backend tests
         run: python -m unittest discover -s knowledge/backend/tests -v
