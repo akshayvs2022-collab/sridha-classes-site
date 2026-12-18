@@ -20,6 +20,8 @@ for (const path of scripts) {
     assert.match(source, /window\.matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
     assert.match(source, /behavior: reduceMotion \? "auto" : "smooth"/);
     assert.match(source, /scrollToElement\(target, "start"\)/);
+    assert.match(source, /scrollToElement\(resultBox, "start"\)/);
+    assert.match(source, /scrollToElement\(qList, "start"\)/);
   });
 
   test(path + " keeps question status synchronized with answers", () => {
