@@ -6,7 +6,8 @@ const css = fs.readFileSync("assets/styles.css", "utf8");
 
 function ruleFor(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp("(?:^|\\n)\s*" + escaped + "\s*\\{([^}]*)\\}", "m"));
+  const pattern = String.raw`(?:^|\n)\s*${escaped}\s*\{([^}]*)\}`;
+  const match = css.match(new RegExp(pattern, "m"));
   assert.ok(match, "Missing CSS rule for " + selector);
   return match[1];
 }
