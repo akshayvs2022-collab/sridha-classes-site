@@ -1923,9 +1923,9 @@ body.note-open { overflow: hidden; }
 .question-jump {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  min-width: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 1.5px solid var(--line);
   border-radius: 9px;
@@ -1952,5 +1952,5 @@ body.note-open { overflow: hidden; }
 @media (max-width: 420px) {
   .question-navigator { padding: .6rem; }
   .question-navigator-grid { gap: .3rem; }
-  .question-jump { width: 38px; min-width: 38px; min-height: 40px; }
+  .question-jump { width: 44px; min-width: 44px; min-height: 44px; }
 }
