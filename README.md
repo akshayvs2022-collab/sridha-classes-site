@@ -81,6 +81,9 @@ GitHub Pages or publish this folder to a public static host.
   cloud hosting and will not work while the laptop is shut down.
 - The script binds to the laptop's Tailscale IP, not its public IP. Do not configure router port
   forwarding for this website.
+- `robots.txt` asks compliant crawlers not to crawl this private-use site. This is only a crawler
+  directive, **not access control**; Tailscale network access is the privacy boundary. Never expose
+  this site on a public host or rely on `robots.txt` to protect private pages.
 - This static website has no login system or backend; private access is provided by the Tailscale
   network boundary. The enquiry form only opens WhatsApp and does not store submissions.
 - If the server is stopped, start the script again. The Tailscale IP can be checked in the Tailscale app.
@@ -117,7 +120,7 @@ Deliberately **not invented** (the brief forbids it) — these remain placeholde
   filter work; more entries simply need to be appended.
 - **Exam pattern text** — the given anchors only, each followed by
   "नवीनतम पैटर्न आधिकारिक वेबसाइट पर जाँचें".
-- **`sitemap.xml` / `robots.txt` host** — placeholder GitHub Pages URL, replace after deployment.
+- **`sitemap.xml`** — retained as a deployment placeholder only; it is not advertised by `robots.txt` while this site is private. Do not treat either file as an access-control mechanism.
 
 ---
 
