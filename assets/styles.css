@@ -237,7 +237,7 @@ img, svg { max-width: 100%; height: auto; }
 .btn-wa { background: var(--wa); color: #fff; }
 .btn-wa:hover { background: #0d6e63; color: #fff; }
 
-.btn-sm { padding: .55rem .9rem; font-size: .9rem; }
+.btn-sm { min-height: 44px; padding: .55rem .9rem; font-size: .9rem; }
 
 /* ---------- Hero ---------- */
 
@@ -1147,7 +1147,7 @@ body.note-open { overflow: hidden; }
   color: #123f29;
   line-height: 1.5;
 }
-.ca-notes-link .btn { min-height: 40px; }
+.ca-notes-link .btn { min-height: 44px; }
 
 /* ---- my-notes page ---- */
 
@@ -1222,7 +1222,7 @@ body.note-open { overflow: hidden; }
   flex-wrap: wrap;
   gap: .45rem;
 }
-.note-card-actions .btn { min-height: 40px; }
+.note-card-actions .btn { min-height: 44px; }
 .btn-danger {
   background: #fff;
   color: #a01b1b;
