@@ -34,6 +34,13 @@ class DivisionHtmlTests(unittest.TestCase):
     def setUpClass(cls):
         if not shutil.which("node"):
             raise unittest.SkipTest("Node.js is required for inline JavaScript syntax checks")
+
+    def test_division_status_is_announced_to_assistive_technology(self):
+        source = (ROOT / "assets" / "divisions.js").read_text(encoding="utf-8")
+        self.assertIn('s.setAttribute("role","status")', source)
+        self.assertIn('s.setAttribute("aria-live","polite")', source)
+        self.assertIn('s.setAttribute("aria-atomic","true")', source)
+
     def test_inline_scripts_parse(self):
         pages = ["account.html", "admin-divisions.html", "ai-learning.html", "digital-academy.html", "research-centre.html", "learning-community.html", "knowledge-library.html"]
         for page in pages:
