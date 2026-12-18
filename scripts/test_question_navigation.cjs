@@ -16,7 +16,10 @@ for (const path of scripts) {
     assert.match(source, /function buildQuestionNavigator\(\)/);
     assert.match(source, /aria-label", "प्रश्न नेविगेशन"/);
     assert.match(source, /button\.type = "button"/);
-    assert.match(source, /target\.scrollIntoView\(\{ behavior: "smooth", block: "start" \}\)/);
+    assert.match(source, /function scrollToElement\\(element, block\\)/);
+    assert.match(source, /window\\.matchMedia\\("\\(prefers-reduced-motion: reduce\\)"\\)/);
+    assert.match(source, /behavior: reduceMotion \\? "auto" : "smooth"/);
+    assert.match(source, /scrollToElement\\(target, "start"\\)/);
   });
 
   test(path + " keeps question status synchronized with answers", () => {
