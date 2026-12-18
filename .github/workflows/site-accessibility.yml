@@ -1,0 +1,37 @@
+name: Static accessibility audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.html'
+      - 'scripts/**'
+      - '.github/workflows/site-accessibility.yml'
+  pull_request:
+    paths:
+      - '**.html'
+      - 'scripts/**'
+      - '.github/workflows/site-accessibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  accessibility-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test accessibility auditor
+        run: python -m unittest discover -s scripts -p 'test_check_accessibility.py' -v
+
+      - name: Audit static HTML accessibility
+        run: python scripts/check_accessibility.py
