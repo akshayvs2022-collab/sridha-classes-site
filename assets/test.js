@@ -240,6 +240,41 @@
   var saveStatus = document.getElementById("save-status");
   var introNote = document.getElementById("intro-note");
 
+  var questionButtons = [];
+
+  function buildQuestionNavigator() {
+    var testBar = document.getElementById("test-bar");
+    if (!testBar || !testBar.parentNode) return;
+
+    var nav = el("nav", "question-navigator");
+    nav.setAttribute("aria-label", "प्रश्न नेविगेशन");
+    var help = el("p", "question-navigator-help", "किसी भी प्रश्न पर सीधे जाने के लिए उसका नंबर चुनें।");
+    var grid = el("div", "question-navigator-grid");
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "प्रश्न चुनें");
+
+    for (var index = 0; index < TOTAL; index += 1) {
+      (function (questionIndex) {
+        var button = el("button", "question-jump", String(questionIndex + 1));
+        button.type = "button";
+        button.setAttribute("aria-label", "प्रश्न " + (questionIndex + 1) + " पर जाएँ — उत्तर नहीं दिया");
+        button.addEventListener("click", function () {
+          var target = document.getElementById("q-" + (questionIndex + 1));
+          if (!target) return;
+          target.focus();
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        questionButtons.push(button);
+        grid.appendChild(button);
+      })(index);
+    }
+
+    nav.appendChild(help);
+    nav.appendChild(grid);
+    testBar.parentNode.insertBefore(nav, introNote || testBar.nextSibling);
+  }
+
+
   var TOTAL = TEST.questions.length;
   var LIMIT = TEST.minutes * 60;
   var remaining = LIMIT;
@@ -258,6 +293,7 @@
     TEST.questions.forEach(function (item, index) {
       var block = el("article", "q-block");
       block.setAttribute("id", "q-" + (index + 1));
+      block.setAttribute("tabindex", "-1");
 
       var head = el("div", "q-head");
       head.appendChild(el("span", "q-num", String(index + 1)));
@@ -302,6 +338,14 @@
     var done = answeredCount();
     progressText.textContent = done + " / " + TOTAL + " उत्तर दिए";
     progressFill.style.width = (done / TOTAL) * 100 + "%";
+    questionButtons.forEach(function (button, index) {
+      var answered = selectedIndex(index) !== -1;
+      button.classList.toggle("is-answered", answered);
+      button.setAttribute(
+        "aria-label",
+        "प्रश्न " + (index + 1) + " पर जाएँ — " + (answered ? "उत्तर दिया गया" : "उत्तर नहीं दिया")
+      );
+    });
   }
 
   function renderTimer() {
@@ -470,6 +514,7 @@
   }
 
   buildPaper();
+  buildQuestionNavigator();
   updateProgress();
   startTimer();
 
