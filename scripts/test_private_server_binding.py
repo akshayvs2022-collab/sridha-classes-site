@@ -5,7 +5,6 @@ supported Python launch paths bind to the detected Tailscale IPv4 address.
 They do not replace a live Windows/Tailscale integration test.
 """
 from pathlib import Path
-import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +20,7 @@ class PrivateServerBindingTests(unittest.TestCase):
         self.assertIn('& $tailscale.Source ip -4', self.source)
         self.assertRegex(
             self.source,
-            r"100\\\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])",
+            r"100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])",
         )
 
     def test_py_launcher_binds_to_detected_tailscale_ip(self):
@@ -32,7 +31,7 @@ class PrivateServerBindingTests(unittest.TestCase):
         self.assertIn('& $python.Source -m http.server 8000 --bind $ip', self.source)
 
     def test_server_never_uses_wildcard_bind(self):
-        self.assertNotRegex(self.source, r"--bind\\s+(?:0\\.0\\.0\\.0|\\*)")
+        self.assertNotRegex(self.source, r"--bind\s+(?:0\.0\.0\.0|\*)")
         self.assertNotIn('--bind "0.0.0.0"', self.source)
 
     def test_printed_address_uses_the_detected_tailscale_ip(self):
