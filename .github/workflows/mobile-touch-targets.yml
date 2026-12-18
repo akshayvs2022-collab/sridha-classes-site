@@ -1,0 +1,32 @@
+name: Mobile touch target regression checks
+
+on:
+  pull_request:
+    paths:
+      - 'assets/styles.css'
+      - 'scripts/mobile-touch-targets.test.cjs'
+      - '.github/workflows/mobile-touch-targets.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/styles.css'
+      - 'scripts/mobile-touch-targets.test.cjs'
+      - '.github/workflows/mobile-touch-targets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  touch-targets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check mobile touch target sizes
+        run: node --test scripts/mobile-touch-targets.test.cjs
