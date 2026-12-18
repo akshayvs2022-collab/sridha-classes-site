@@ -10,7 +10,7 @@ test("course workspace reads only the signed-in learner's lesson progress", () =
 });
 
 test("course workspace displays a completion summary and per-lesson state", () => {
-  assert.match(source, /of \+lessons\.data\.length\+\" lessons completed/);
+  assert.match(source, /lessons\.data\.length\+" lessons completed"/);
   assert.match(source, /progress\[lesson\.id\]==="completed"\?"Completed":"Not completed"/);
   assert.match(source, /summary\.textContent=completedCount\(\)\+/);
 });
