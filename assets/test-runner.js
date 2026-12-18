@@ -18,6 +18,16 @@
     return node;
   }
 
+  function scrollToElement(element, block) {
+    if (!element || typeof element.scrollIntoView !== "function") return;
+    var reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: block || "start"
+    });
+  }
+
   function readScores() {
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
@@ -136,7 +146,7 @@
           var target = document.getElementById("q-" + (questionIndex + 1));
           if (!target) return;
           target.focus();
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          scrollToElement(target, "start");
         });
         questionButtons.push(button);
         grid.appendChild(button);
@@ -357,7 +367,7 @@
       : "इस ब्राउज़र में स्कोर सहेजा नहीं जा सका (स्टोरेज बंद है) — स्कोर केवल इसी स्क्रीन पर दिख रहा है।";
 
     if (typeof resultBox.scrollIntoView === "function") {
-      resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToElement(resultBox, "start");
     }
   }
 
@@ -384,7 +394,7 @@
     updateProgress();
     startTimer();
     if (typeof qList.scrollIntoView === "function") {
-      qList.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToElement(qList, "start");
     }
   }
 
