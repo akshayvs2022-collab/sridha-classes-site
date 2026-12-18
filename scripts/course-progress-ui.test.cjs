@@ -22,4 +22,6 @@ test("completion remains an idempotent upsert and failures remain retryable", ()
 
 test("progress status is announced to assistive technology", () => {
   assert.match(source, /summary\.setAttribute\("aria-live","polite"\)/);
+  assert.match(source, /summary\\.setAttribute\\("aria-atomic","true"\\)/);
+  assert.match(source, /state\\.setAttribute\\("role","status"\\)/);
 });
