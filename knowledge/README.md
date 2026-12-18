@@ -9,7 +9,7 @@ The repository has several related but distinct components:
 - `data/`: subject taxonomy and JSON Schema for source-traceable knowledge records.
 - `ingestion/`: local document extraction for PDF, DOCX, TXT and Markdown. See [ingestion/README.md](ingestion/README.md).
 - `backend/`: FastAPI API, worker processes, security controls, and administration services. See [backend/README.md](backend/README.md).
-- `database/`: historical migration copies and database notes. The canonical migration files are under [../../supabase/migrations/](../../supabase/migrations/); see [../../supabase/README.md](../../supabase/README.md).
+- `database/`: historical migration copies and database notes. The canonical migration files are under [../supabase/migrations/](../supabase/migrations/); see [../supabase/README.md](../supabase/README.md).
 - Browser-facing learner, library, and administration workflows live in the repository-level `assets/` and HTML files and use Supabase Auth / the browser-safe publishable key.
 
 ## Current implementation status
@@ -44,7 +44,7 @@ For the authoritative, dated feature and deployment checklist, read [PLATFORM_ST
 ## Important operating boundaries
 
 - Keep the GitHub repository private. Do not enable public hosting or change repository visibility as part of a content or documentation task.
-- Do not edit or replay already-applied baseline SQL migrations. Add future schema changes only as new timestamped files under `supabase/migrations/`; follow [../../supabase/README.md](../../supabase/README.md).
+- Do not edit or replay already-applied baseline SQL migrations. Add future schema changes only as new timestamped files under `supabase/migrations/`; follow [../supabase/README.md](../supabase/README.md).
 - Do not create paid hosting, background workers, AI usage, or other billable services without explicit approval. The scheduled GitHub Actions batch is quota-limited and is not an always-on worker.
 - User research submissions, AI session messages, and learner profile data are private. Community content remains pending until human moderation.
 - Database connectivity and migration status do not prove that the API, workers, hosting, backups, or browser end-to-end workflows are production-ready.
