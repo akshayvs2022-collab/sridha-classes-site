@@ -31,5 +31,5 @@ test("question navigation has visible focus and answered-state styling", () => {
   const css = fs.readFileSync("assets/styles.css", "utf8");
   assert.match(css, /\.question-jump:focus-visible/);
   assert.match(css, /\.question-jump\.is-answered/);
-  assert.match(css, /\.question-jump\s*\{[^}]*min-height:\s*40px/s);
+  assert.match(css, /\.question-jump\s*\{[^}]*min-height:\s*44px/s);
 });
