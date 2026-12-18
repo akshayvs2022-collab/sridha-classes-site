@@ -56,12 +56,14 @@ async function courses(user){
             var summary=el("p",completedCount()+" of "+lessons.data.length+" lessons completed","platform-status");
             summary.setAttribute("role","status");
             summary.setAttribute("aria-live","polite");
+            summary.setAttribute("aria-atomic","true");
             panel.append(summary);
             for(const lesson of lessons.data){
               var lessonCard=el("article",undefined,"platform-card");
               lessonCard.append(el("h3",lesson.position+". "+lesson.title),el("p",lesson.summary),el("p",lesson.body));
               var state=el("p",progress[lesson.id]==="completed"?"Completed":"Not completed","platform-status");
-              state.setAttribute("aria-live","polite");
+              state.setAttribute("role","status");
+              state.setAttribute("aria-atomic","true");
               const done=el("button",progress[lesson.id]==="completed"?"Completed":"Mark lesson complete");
               done.type="button";
               done.disabled=progress[lesson.id]==="completed";
