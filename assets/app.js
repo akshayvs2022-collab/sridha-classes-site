@@ -34,7 +34,10 @@
     });
 
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") closeNav();
+      if (event.key === "Escape" && nav.classList.contains("is-open")) {
+        closeNav();
+        toggle.focus();
+      }
     });
 
     window.addEventListener("resize", function () {
