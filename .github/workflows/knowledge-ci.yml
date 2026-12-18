@@ -13,7 +13,12 @@ on:
   pull_request:
     paths:
       - 'knowledge/**'
+      - 'assets/platform.js'
+      - 'assets/divisions.js'
+      - 'assets/admin.js'
+      - '*.html'
       - '.github/workflows/knowledge-ci.yml'
+      - '.github/workflows/grafana-github-monitoring.yml'
   workflow_dispatch:
 permissions:
   contents: read
