@@ -13,6 +13,9 @@ on:
   pull_request:
     paths:
       - 'knowledge/**'
+      - 'assets/platform.js'
+      - 'assets/divisions.js'
+      - 'scripts/course-progress-ui.test.cjs'
       - '.github/workflows/knowledge-ci.yml'
   workflow_dispatch:
 permissions:
@@ -34,6 +37,8 @@ jobs:
           node --check assets/admin.js
           node --check assets/platform.js
           node --check assets/divisions.js
+      - name: Test learner course progress UI
+        run: node --test scripts/course-progress-ui.test.cjs
       - name: Run ingestion tests
         run: python -m unittest discover -s knowledge/ingestion/tests -v
       - name: Run backend tests
