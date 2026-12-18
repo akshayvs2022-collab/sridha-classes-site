@@ -6,14 +6,14 @@ const css = fs.readFileSync("assets/styles.css", "utf8");
 
 function ruleFor(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp("(?:^|\\n)\\s*" + escaped + "\\s*\\{([^}]*)\\}", "m"));
+  const match = css.match(new RegExp("(?:^|\\n)\s*" + escaped + "\s*\\{([^}]*)\\}", "m"));
   assert.ok(match, "Missing CSS rule for " + selector);
   return match[1];
 }
 
 function minHeight(selector) {
   const rule = ruleFor(selector);
-  const match = rule.match(/(?:^|;)\\s*min-height\\s*:\\s*(\\d+)px\\s*(?:;|$)/);
+  const match = rule.match(/(?:^|;)\s*min-height\s*:\s*(\d+)px\s*(?:;|$)/);
   return match ? Number(match[1]) : 0;
 }
 
