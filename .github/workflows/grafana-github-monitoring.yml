@@ -9,7 +9,7 @@ on:
     types: [completed]
 
 # This workflow consumes only the workflow_run event payload and external
-# Grafana/Supabase secrets. It does not call the GitHub API or use GITHUB_TOKEN.
+# Grafana/Supabase secrets; it does not require repository API permissions.
 permissions: {}
 
 jobs:
