@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check local href/src/data references in the static HTML site.
+"""Check local HTML references and in-page fragment targets.
 
 External URLs are intentionally not fetched. Root-relative URLs resolve from the
 repository root; ordinary relative URLs resolve from the referring HTML file.
@@ -20,11 +20,17 @@ class ReferenceParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.references: list[tuple[int, str]] = []
+        self.anchors: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
-            if name.lower() in LINK_ATTRIBUTES and value:
+            name = name.lower()
+            if name in LINK_ATTRIBUTES and value:
                 self.references.append((self.getpos()[0], value.strip()))
+            if name == "id" and value:
+                self.anchors.add(value)
+            if tag.lower() == "a" and name == "name" and value:
+                self.anchors.add(value)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
@@ -54,6 +60,15 @@ def check_site(site_root: Path) -> tuple[int, int, list[LinkIssue]]:
     )
     issues: list[LinkIssue] = []
     checked = 0
+    anchor_cache: dict[Path, set[str]] = {}
+
+    def anchors_for(path: Path) -> set[str]:
+        if path not in anchor_cache:
+            parser = ReferenceParser()
+            parser.feed(path.read_text(encoding="utf-8"))
+            parser.close()
+            anchor_cache[path] = parser.anchors
+        return anchor_cache[path]
 
     for page in pages:
         parser = ReferenceParser()
@@ -89,12 +104,23 @@ def check_site(site_root: Path) -> tuple[int, int, list[LinkIssue]]:
 
             if not candidate.is_file():
                 issues.append(LinkIssue(source_name, line, raw_url, "target file does not exist"))
+                continue
+
+            fragment = unquote(parsed.fragment)
+            if fragment and candidate.suffix.lower() in {".html", ".htm"}:
+                try:
+                    target_anchors = anchors_for(candidate)
+                except (OSError, UnicodeError) as exc:
+                    issues.append(LinkIssue(source_name, line, raw_url, f"cannot read fragment target: {exc}"))
+                    continue
+                if fragment not in target_anchors:
+                    issues.append(LinkIssue(source_name, line, raw_url, "fragment target does not exist"))
 
     return len(pages), checked, issues
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Check local links in static HTML files.")
+    parser = argparse.ArgumentParser(description="Check local links and fragments in the static HTML site.")
     parser.add_argument(
         "--root",
         type=Path,
@@ -107,11 +133,11 @@ def main() -> int:
     print(f"Checked {checked} local references across {pages} HTML pages.")
     if issues:
         for issue in issues:
-            print(f"{issue.source}:{issue.line}: {issue.target!r}: {issue.reason}")
+            print(f"{issue.source}:{issue.line}: {issue.target!r}: {issue.reason}.")
         print(f"FAILED: {len(issues)} broken local reference(s).")
         return 1
 
-    print("PASS: all local HTML references resolve to existing files.")
+    print("PASS: all local HTML references and fragments resolve.")
     return 0
 
 
