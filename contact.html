@@ -93,10 +93,10 @@
           <div class="card">
             <h2>अपना प्रश्न लिखें</h2>
             <p>नीचे विवरण भरें — फ़ॉर्म जमा करने पर WhatsApp खुलेगा और आपका संदेश पहले से लिखा मिलेगा। कोई डेटा हमारे सर्वर पर नहीं जाता।</p>
-            <form class="enquiry" id="enquiry-form" novalidate>
+            <form class="enquiry" id="enquiry-form">
               <div class="field">
                 <label for="enq-name">आपका नाम <span aria-hidden="true">*</span></label>
-                <input type="text" id="enq-name" name="name" autocomplete="name" required placeholder="पूरा नाम">
+                <input type="text" id="enq-name" name="name" autocomplete="name" required pattern=".*\S.*" title="कृपया अपना नाम लिखें। केवल खाली स्थान स्वीकार नहीं हैं।" placeholder="पूरा नाम">
               </div>
               <div class="field">
                 <label for="enq-exam">किस परीक्षा की तैयारी?</label>
@@ -145,7 +145,7 @@
             <li><a href="index.html">होम</a></li>
             <li><a href="contact.html">संपर्क</a></li>
             <li><a href="current-affairs.html">डाइजेस्ट आर्काइव</a></li>
-            <li><a href="https://wa.me/917454840610?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%87%20SRIDHA%20CLASSES%2C%20%E0%A4%AE%E0%A5%87%E0%A4%B0%E0%A4%BE%20%E0%A4%8F%E0%A4%95%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%B6%E0%A5%8D%E0%A4%A8%20%E0%A4%B9%E0%A5%88%E0%A5%A4">WhatsApp पर प्रश्न भेजें</a></li>
+            <li><a href="https://wa.me/917454840610?text=%E0%A4%A8%E0%A4%AE%E0%A4%B8%E0%A5%8D%E0%A4%A4%E0%A5%87%20SRIDHA%20CLASSES%2C%20%E0%A4%AE%E0%A5%87%E0%A4%B0%E0%A4%A1%20%E0%A4%8F%E0%A4%95%20%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%B6%E0%A5%8D%E0%A4%A8%20%E0%A4%B9%E0%A5%88%E0%A5%A4">WhatsApp पर प्रश्न भेजें</a></li>
           </ul>
         </div>
       </div>
