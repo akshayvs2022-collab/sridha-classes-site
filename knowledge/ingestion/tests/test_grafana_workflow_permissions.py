@@ -34,6 +34,12 @@ class GrafanaWorkflowPermissionTests(unittest.TestCase):
         self.assertIn("secrets.SUPABASE_SERVICE_ROLE_KEY", content)
         self.assertIn("worker_heartbeats", content)
 
+    def test_empty_snapshot_payload_is_validly_escaped_for_jq(self):
+        content = WORKFLOW.read_text(encoding="utf-8")
+        expected = r'''values:[[$ts,"{\"event\":\"worker_heartbeat_snapshot\",\"workers\":0}"]]'''
+        self.assertIn(expected, content)
+        self.assertNotIn(r'''values:[[$ts,"{\\"event''', content)
+
 
 if __name__ == "__main__":
     unittest.main()
