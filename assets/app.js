@@ -85,7 +85,12 @@
   var activeExam = "all";
 
   function normalise(text) {
-    return (text || "").toLowerCase().replace(/\s+/g, " ").trim();
+    var value = text || "";
+    // Hindi keyboards and pasted text can represent the same word with
+    // canonically equivalent Unicode sequences. NFC keeps search matching
+    // consistent without changing the visible source text.
+    if (typeof value.normalize === "function") value = value.normalize("NFC");
+    return value.toLowerCase().replace(/\s+/g, " ").trim();
   }
 
   function applyCaFilter() {
