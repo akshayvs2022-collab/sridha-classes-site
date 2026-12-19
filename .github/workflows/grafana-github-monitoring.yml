@@ -117,7 +117,7 @@ jobs:
           timestamp="$(date -u +%s%N)"
           jq -c --arg ts "$timestamp" '
             if length == 0 then
-              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\\"event\\":\\"worker_heartbeat_snapshot\\",\\"workers\\":0}"]]}]}
+              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\"event\":\"worker_heartbeat_snapshot\",\"workers\":0}"]]}]}
             else
               {streams: (group_by([.worker_type, (.team_name // "none"), .status]) | map({
                 stream:{job:"sridha-workers",worker_type:.[0].worker_type,team:(.[0].team_name // "none"),status:.[0].status},
