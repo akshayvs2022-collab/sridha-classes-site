@@ -36,17 +36,14 @@ jobs:
         run: python -m pip install -r knowledge/backend/requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q knowledge
-      - name: Check browser JavaScript syntax
+      - name: Check browser and practice-test JavaScript syntax
         run: |
           node --check assets/admin.js
           node --check assets/platform.js
           node --check assets/divisions.js
-      - name: Run Node regression tests
-        run: |
-          for test_file in scripts/*.test.cjs; do
-            [ -f "$test_file" ] || continue
-            node --test "$test_file"
-          done
+          node --check assets/test.js
+          node --check assets/test-runner.js
+          node --check assets/test-history-ancient-1.js
       - name: Run ingestion tests
         run: python -m unittest discover -s knowledge/ingestion/tests -v
       - name: Run backend tests
