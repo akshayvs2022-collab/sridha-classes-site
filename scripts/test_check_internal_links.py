@@ -11,7 +11,10 @@ class InternalLinkCheckerTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "assets").mkdir()
         (self.root / "notes" / "polity").mkdir(parents=True)
-        (self.root / "index.html").write_text('<a href="/notes/polity/page.html">Notes</a>', encoding="utf-8")
+        (self.root / "index.html").write_text(
+            '<h1 id="top">Home</h1><a href="/notes/polity/page.html">Notes</a>',
+            encoding="utf-8",
+        )
         (self.root / "assets" / "site.css").write_text("body {}", encoding="utf-8")
         (self.root / "notes" / "polity" / "page.html").write_text(
             '<link href="/assets/site.css"><a href="../../index.html?from=notes#top">Home</a>',
@@ -33,13 +36,27 @@ class InternalLinkCheckerTests(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].target, "missing.html")
 
-    def test_ignores_external_urls_and_accepts_same_page_fragment(self):
+    def test_ignores_external_urls_and_accepts_existing_fragment(self):
         (self.root / "index.html").write_text(
-            '<a href="https://example.com/page">External</a><a href="#top">Top</a>',
+            '<h2 id="top">Top</h2><a href="https://example.com/page">External</a><a href="#top">Top</a>',
             encoding="utf-8",
         )
         _, checked, issues = check_site(self.root)
         self.assertEqual(checked, 1)
+        self.assertEqual(issues, [])
+
+    def test_reports_missing_fragment_target(self):
+        (self.root / "index.html").write_text('<a href="#not-here">Broken jump</a>', encoding="utf-8")
+        _, _, issues = check_site(self.root)
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0].reason, "fragment target does not exist")
+
+    def test_accepts_legacy_named_anchor(self):
+        (self.root / "index.html").write_text('<a name="legacy-section"></a>', encoding="utf-8")
+        (self.root / "notes" / "polity" / "page.html").write_text(
+            '<a href="../../index.html#legacy-section">Legacy</a>', encoding="utf-8"
+        )
+        _, _, issues = check_site(self.root)
         self.assertEqual(issues, [])
 
     def test_rejects_paths_that_escape_site_root(self):
