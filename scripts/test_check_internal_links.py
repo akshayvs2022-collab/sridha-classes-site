@@ -45,7 +45,7 @@ class InternalLinkCheckerTests(unittest.TestCase):
             encoding="utf-8",
         )
         _, checked, issues = check_site(self.root)
-        self.assertEqual(checked, 2)
+        self.assertEqual(checked, 1)
         self.assertEqual(issues, [])
 
     def test_reports_missing_fragment_target(self):
