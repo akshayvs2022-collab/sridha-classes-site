@@ -159,14 +159,23 @@ jobs:
           set -euo pipefail
           base_url="${GRAFANA_LOKI_URL%/}"
           if [[ "$base_url" == */loki/api/v1/push ]]; then push_url="$base_url"; else push_url="$base_url/loki/api/v1/push"; fi
-          response="$(curl --fail --silent --show-error --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at&status=eq.busy&order=last_seen_at.desc&limit=100")"
+          cutoff="$(date -u -d '15 minutes ago' +%Y-%m-%dT%H:%M:%SZ)"
+          response="$(curl --fail --silent --show-error \
+            --get \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --data-urlencode "select=worker_type,team_name,status,last_seen_at" \
+            --data-urlencode "status=eq.busy" \
+            --data-urlencode "last_seen_at=lt.$cutoff" \
+            --data-urlencode "order=last_seen_at.desc" \
+            --data-urlencode "limit=100" \
+            "$SUPABASE_URL/rest/v1/worker_heartbeats")"
           ts="$(date -u +%s%N)"
           jq -n --arg ts "$ts" --argjson rows "$response" '
-            ($rows | map(select((now - (.last_seen_at | fromdateiso8601)) > 900))) as $stale
-            | if ($stale | length) == 0 then empty
-              else
-                {streams:[{stream:{job:"sridha-alerts",severity:"warning",alert_name:"stale-worker-heartbeat"},values:[[$ts, ({event:"stale_worker_heartbeat",severity:"warning",threshold_seconds:900,workers:$stale} | tojson)]]}]}
-              end
+            if ($rows | length) == 0 then empty
+            else
+              {streams:[{stream:{job:"sridha-alerts",severity:"warning",alert_name:"stale-worker-heartbeat"},values:[[$ts, ({event:"stale_worker_heartbeat",severity:"warning",threshold_seconds:900,workers:$rows} | tojson)]]}]}
+            end
           ' > /tmp/stale-worker-alert.json
           if [[ -s /tmp/stale-worker-alert.json ]]; then
             curl --fail --silent --show-error --user "$GRAFANA_LOKI_USER:$GRAFANA_LOKI_TOKEN" --header "Content-Type: application/json" --data-binary @/tmp/stale-worker-alert.json "$push_url"
