@@ -33,9 +33,9 @@ class GrafanaWorkflowPermissionTests(unittest.TestCase):
 
     def test_empty_snapshot_payload_is_validly_escaped_for_jq(self):
         content = WORKFLOW.read_text(encoding="utf-8")
-        expected = r'''values:[[$ts,"{\\"event\\":\\"worker_heartbeat_snapshot\\",\\"workers\\":0}"]]'''
+        expected = r'''values:[[$ts,"{\"event\":\"worker_heartbeat_snapshot\",\"workers\":0}"]]'''
         self.assertIn(expected, content)
-        self.assertNotIn(r'''values:[[$ts,"{\\\\"event''', content)
+        self.assertNotIn(r'''values:[[$ts,"{\\\"event''', content)
 
     def test_stale_worker_filter_is_applied_server_side(self):
         content = WORKFLOW.read_text(encoding="utf-8")
