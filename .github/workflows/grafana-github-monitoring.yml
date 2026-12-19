@@ -8,9 +8,9 @@ on:
       - Supabase migration guard
     types: [completed]
 
-permissions:
-  actions: read
-  contents: read
+# This workflow consumes only the workflow_run event payload and external
+# Grafana/Supabase secrets. It does not call the GitHub API or use GITHUB_TOKEN.
+permissions: {}
 
 jobs:
   publish-run-event:
@@ -110,7 +110,7 @@ jobs:
           timestamp="$(date -u +%s%N)"
           jq -c --arg ts "$timestamp" '
             if length == 0 then
-              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\"event\":\"worker_heartbeat_snapshot\",\"workers\":0}"]]}]}
+              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\\"event\\":\\"worker_heartbeat_snapshot\\",\\"workers\\":0}"]]}]}
             else
               {streams: (group_by([.worker_type, (.team_name // "none"), .status]) | map({
                 stream:{job:"sridha-workers",worker_type:.[0].worker_type,team:(.[0].team_name // "none"),status:.[0].status},
