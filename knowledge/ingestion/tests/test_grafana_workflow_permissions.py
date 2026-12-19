@@ -40,6 +40,17 @@ class GrafanaWorkflowPermissionTests(unittest.TestCase):
         self.assertIn(expected, content)
         self.assertNotIn(r'''values:[[$ts,"{\\"event''', content)
 
+    def test_stale_worker_filter_is_applied_server_side(self):
+        content = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("date -u -d '15 minutes ago'", content)
+        self.assertIn('--data-urlencode "last_seen_at=lt.$cutoff"', content)
+        self.assertIn('--data-urlencode "status=eq.busy"', content)
+        self.assertNotIn("fromdateiso8601", content)
+
+    def test_empty_stale_worker_result_emits_no_alert(self):
+        content = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("if ($rows | length) == 0 then empty", content)
+
 
 if __name__ == "__main__":
     unittest.main()
