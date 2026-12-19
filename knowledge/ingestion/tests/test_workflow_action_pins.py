@@ -16,6 +16,32 @@ EXPECTED_PINS = {
 
 
 class WorkflowActionPinTests(unittest.TestCase):
+
+    def test_supabase_credentials_are_scoped_to_validation_and_worker_steps(self):
+        content = (ROOT / ".github/workflows/knowledge-batch.yml").read_text(encoding="utf-8")
+        job_header = content.split("jobs:", 1)[1].split("steps:", 1)[0]
+        self.assertNotRegex(job_header, r"secrets\.SUPABASE_(?:URL|ANON_KEY|SERVICE_ROLE_KEY)")
+
+        expected_steps = (
+            "Validate required secrets",
+            "Process one queued document",
+            "Run approved-source metadata mobilization once",
+            "Run InfoManager specialist batch in dependency order",
+        )
+        for step_name in expected_steps:
+            pattern = r"(?ms)^      - name: " + re.escape(step_name) + r"\n(?P<body>.*?)(?=^      - |\Z)"
+            match = re.search(pattern, content)
+            self.assertIsNotNone(match, "Missing workflow step: " + step_name)
+            for secret_name in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
+                expected = secret_name + ": \${{ secrets." + secret_name + " }}"
+                self.assertIn(
+                    expected,
+                    match.group("body"),
+                    secret_name + " must be scoped to " + step_name,
+                )
+
+        self.assertEqual(len(re.findall(r"\$\{\{\s*secrets\.SUPABASE_", content)), 12)
+
     def test_actions_use_verified_immutable_release_commits(self):
         for relative_path, expected in EXPECTED_PINS.items():
             with self.subTest(workflow=relative_path):
