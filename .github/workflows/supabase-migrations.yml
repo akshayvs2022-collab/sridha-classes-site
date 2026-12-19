@@ -34,7 +34,7 @@ jobs:
 
           versions = []
           for path in files:
-              match = re.fullmatch(r"(\\d{14})_[a-z0-9_]+\\.sql", path.name)
+              match = re.fullmatch(r"(\d{14})_[a-z0-9_]+\.sql", path.name)
               if not match:
                   raise SystemExit(f"Invalid migration filename: {path.name}")
               version = match.group(1)
