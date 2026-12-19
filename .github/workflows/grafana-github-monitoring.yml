@@ -54,7 +54,14 @@ jobs:
           fi
 
           updated_ns="$(date -u -d "$UPDATED_AT" +%s%N)"
-          duration_seconds="$(( $(date -u -d "$UPDATED_AT" +%s) - $(date -u -d "$RUN_STARTED_AT" +%s) ))"
+          duration_seconds="0"
+          if [[ -n "${RUN_STARTED_AT:-}" ]]; then
+            started_epoch="$(date -u -d "$RUN_STARTED_AT" +%s)"
+            updated_epoch="$(date -u -d "$UPDATED_AT" +%s)"
+            if (( updated_epoch >= started_epoch )); then
+              duration_seconds="$((updated_epoch - started_epoch))"
+            fi
+          fi
           line="$(jq -cn \
             --arg workflow "$WORKFLOW_NAME" \
             --arg conclusion "$CONCLUSION" \
@@ -110,7 +117,7 @@ jobs:
           timestamp="$(date -u +%s%N)"
           jq -c --arg ts "$timestamp" '
             if length == 0 then
-              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\"event\":\"worker_heartbeat_snapshot\",\"workers\":0}"]]}]}
+              {streams:[{stream:{job:"sridha-workers",worker_type:"snapshot",status:"empty"},values:[[$ts,"{\\"event\\":\\"worker_heartbeat_snapshot\\",\\"workers\\":0}"]]}]}
             else
               {streams: (group_by([.worker_type, (.team_name // "none"), .status]) | map({
                 stream:{job:"sridha-workers",worker_type:.[0].worker_type,team:(.[0].team_name // "none"),status:.[0].status},
