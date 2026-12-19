@@ -17,9 +17,9 @@
 <body>
 <header class="top"><div class="shell nav"><a class="brand" href="index.html"><span class="mark">श्री</span><span>SRIDHA CLASSES<small>KNOWLEDGE • LEARNING • DISCOVERY</small></span></a><nav class="navlinks"><a href="#domains">Explore</a><a href="#vision">Our vision</a><a class="back" href="index.html">Main website ↗</a></nav></div></header>
 <main>
-<section class="hero"><div class="shell"><span class="eyebrow">A world of knowledge, connected</span><h1>Curiosity has no borders.<br><span>Knowledge has no limits.</span></h1><p>Welcome to the knowledge house of SRIDHA CLASSES — a growing place to explore subjects, understand ideas and build knowledge across disciplines.</p><form class="search" id="searchForm" role="search"><input id="searchInput" type="search" placeholder="Search subjects, ideas and learning domains…" aria-label="Search knowledge domains"><button type="submit">Explore</button></form><p class="hero-note">Discover the domains below. Search and filters work in this first foundation release.</p></div></section>
+<section class="hero"><div class="shell"><span class="eyebrow">A world of knowledge, connected</span><h1>Curiosity has no borders.<br><span>Knowledge has no limits.</span></h1><p>Welcome to the knowledge house of SRIDHA CLASSES — a growing place to explore subjects, understand ideas and build knowledge across disciplines.</p><form class="search" id="searchForm" role="search"><input id="searchInput" type="search" placeholder="Search subjects, ideas and learning domains…" aria-label="Search knowledge domains"><button type="submit">Explore</button></form><p class="hero-note" id="domainStatus" role="status" aria-live="polite" aria-atomic="true">12 domains available. Search and filters work in this first foundation release.</p></div></section>
 <section class="section" id="domains"><div class="shell"><div class="section-head"><div><span class="kicker">Explore the universe of knowledge</span><h2>Where would you like to begin?</h2></div><p>Start with a subject that interests you. Each domain will grow into structured lessons, trusted references, learning paths and research resources.</p></div>
-<div class="filters" role="group" aria-label="Filter knowledge domains"><button class="filter active" data-filter="all">All domains</button><button class="filter" data-filter="science">Science & technology</button><button class="filter" data-filter="humanities">Humanities</button><button class="filter" data-filter="society">Society & world</button><button class="filter" data-filter="learning">Learning & research</button></div>
+<div class="filters" role="group" aria-label="Filter knowledge domains"><button class="filter active" data-filter="all" aria-pressed="true" aria-controls="domainGrid">All domains</button><button class="filter" data-filter="science" aria-pressed="false" aria-controls="domainGrid">Science & technology</button><button class="filter" data-filter="humanities" aria-pressed="false" aria-controls="domainGrid">Humanities</button><button class="filter" data-filter="society" aria-pressed="false" aria-controls="domainGrid">Society & world</button><button class="filter" data-filter="learning" aria-pressed="false" aria-controls="domainGrid">Learning & research</button></div>
 <div class="grid" id="domainGrid">
 <article class="card" data-category="science" data-search="mathematics algebra calculus geometry statistics"><span class="symbol">∑</span><h3>Mathematics</h3><p>Numbers, structures, patterns, logic, statistics and the language of quantitative reasoning.</p><span class="tag">Science & technology</span></article>
 <article class="card" data-category="science" data-search="physics chemistry biology natural science"><span class="symbol">⚛</span><h3>Natural Sciences</h3><p>Physics, chemistry, biology, earth systems and the principles of the natural world.</p><span class="tag">Science & technology</span></article>
@@ -44,6 +44,54 @@
 <section class="section path" id="vision"><div class="shell"><span class="kicker">The SRIDHA vision</span><h2>Knowledge should be discoverable, understandable and trustworthy.</h2><p style="max-width:720px;color:#64746d">We are building toward one connected learning ecosystem: a carefully organized library, guided learning paths, research discovery and AI assistance grounded in traceable sources.</p><div class="steps"><div class="step"><strong>01 · Collect responsibly</strong><p>Use original, licensed, public-domain and properly attributed material.</p></div><div class="step"><strong>02 · Verify sources</strong><p>Preserve authorship, dates, references and review status.</p></div><div class="step"><strong>03 · Explain clearly</strong><p>Teach ideas through lessons, examples, diagrams and practice.</p></div><div class="step"><strong>04 · Keep improving</strong><p>Invite corrections, expert review and transparent updates.</p></div></div></div></section>
 </main><footer class="footer"><div class="shell"><strong>SRIDHA CLASSES · A Global Knowledge & Learning House</strong><span>One name. A world of learning. · <a href="index.html">Return to SRIDHA CLASSES</a></span></div></footer>
 <script>
-(()=>{const cards=[...document.querySelectorAll('.card[data-category]')],buttons=[...document.querySelectorAll('[data-filter]')],input=document.getElementById('searchInput'),form=document.getElementById('searchForm');let category='all';function apply(){const q=input.value.trim().toLowerCase();let count=0;cards.forEach(card=>{const matchCategory=category==='all'||card.dataset.category===category;const matchText=!q||(card.dataset.search+' '+card.innerText).toLowerCase().includes(q);card.hidden=!(matchCategory&&matchText);if(!card.hidden)count++});let empty=document.getElementById('emptyState');if(!count&&!empty){empty=document.createElement('div');empty.id='emptyState';empty.className='empty';empty.textContent='No matching domain found. Try another search.';document.getElementById('domainGrid').append(empty)}else if(count&&empty)empty.remove()}buttons.forEach(button=>button.addEventListener('click',()=>{category=button.dataset.filter;buttons.forEach(b=>b.classList.toggle('active',b===button));apply()}));input.addEventListener('input',apply);form.addEventListener('submit',event=>{event.preventDefault();apply();document.getElementById('domains').scrollIntoView({behavior:'smooth'})})})();
+(()=>{
+  const cards=[...document.querySelectorAll('.card[data-category]')];
+  const buttons=[...document.querySelectorAll('[data-filter]')];
+  const input=document.getElementById('searchInput');
+  const form=document.getElementById('searchForm');
+  const grid=document.getElementById('domainGrid');
+  const status=document.getElementById('domainStatus');
+  let category='all';
+  function apply(){
+    const q=input.value.trim().toLocaleLowerCase();
+    let count=0;
+    cards.forEach(card=>{
+      const matchCategory=category==='all'||card.dataset.category===category;
+      const matchText=!q||(card.dataset.search+' '+card.innerText).toLocaleLowerCase().includes(q);
+      card.hidden=!(matchCategory&&matchText);
+      if(!card.hidden)count++;
+    });
+    let empty=document.getElementById('emptyState');
+    if(!count&&!empty){
+      empty=document.createElement('div');
+      empty.id='emptyState';
+      empty.className='empty';
+      empty.textContent='No matching domain found. Try another search.';
+      grid.append(empty);
+    }else if(count&&empty){empty.remove();}
+    if(status){
+      status.textContent=count
+        ? count+' '+(count===1?'domain':'domains')+' shown.'
+        : 'No matching domains. Try another search or choose All domains.';
+    }
+  }
+  buttons.forEach(button=>button.addEventListener('click',()=>{
+    category=button.dataset.filter;
+    buttons.forEach(other=>{
+      const selected=other===button;
+      other.classList.toggle('active',selected);
+      other.setAttribute('aria-pressed',String(selected));
+    });
+    apply();
+  }));
+  input.addEventListener('input',apply);
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    apply();
+    document.getElementById('domains').scrollIntoView({
+      behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+    });
+  });
+})();
 </script>
 </body></html>
