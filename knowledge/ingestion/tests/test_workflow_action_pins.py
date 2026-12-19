@@ -22,7 +22,7 @@ class WorkflowActionPinTests(unittest.TestCase):
                 content = (ROOT / relative_path).read_text(encoding="utf-8")
                 actual = {}
                 for line in content.splitlines():
-                    match = re.match(r"\\s*uses:\\s*([^\\s#]+)(?:\\s+#\\s*(v[^\\s]+))?\\s*$", line)
+                    match = re.match(r"\s*uses:\s*([^\s#]+)(?:\s+#\s*(v[^\s]+))?\s*$", line)
                     if not match:
                         continue
                     action_ref, release = match.groups()
