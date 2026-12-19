@@ -13,7 +13,7 @@ test("enquiry form uses native browser constraint validation", () => {
 
 test("required name field rejects empty and whitespace-only values", () => {
   assert.match(formMatch[1], /<input\b[^>]*id="enq-name"[^>]*\brequired\b/i);
-  assert.match(formMatch[1], /pattern="\\.\\*\\\\S\\.\\*"/);
+  assert.match(formMatch[1], /pattern="\.\*\\S\.\*"/);
   assert.match(formMatch[1], /title="कृपया अपना नाम लिखें/);
 });
 
