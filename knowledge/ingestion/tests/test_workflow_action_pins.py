@@ -33,7 +33,7 @@ class WorkflowActionPinTests(unittest.TestCase):
             match = re.search(pattern, content)
             self.assertIsNotNone(match, "Missing workflow step: " + step_name)
             for secret_name in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY"):
-                expected = secret_name + ": \${{ secrets." + secret_name + " }}"
+                expected = secret_name + ": " + "$" + "{{ secrets." + secret_name + " }}"
                 self.assertIn(
                     expected,
                     match.group("body"),
