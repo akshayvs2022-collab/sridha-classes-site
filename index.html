@@ -84,12 +84,14 @@
         </div>
 
         <div class="chips" role="group" aria-label="परीक्षा के अनुसार कोर्स छाँटें">
-          <button class="chip" type="button" data-course-filter="all" aria-pressed="true">सभी कोर्स</button>
-          <button class="chip" type="button" data-course-filter="ukpsc" aria-pressed="false">UKPSC</button>
-          <button class="chip" type="button" data-course-filter="uksssc" aria-pressed="false">UKSSSC</button>
+          <button class="chip" type="button" data-course-filter="all" aria-controls="course-list" aria-pressed="true">सभी कोर्स</button>
+          <button class="chip" type="button" data-course-filter="ukpsc" aria-controls="course-list" aria-pressed="false">UKPSC</button>
+          <button class="chip" type="button" data-course-filter="uksssc" aria-controls="course-list" aria-pressed="false">UKSSSC</button>
         </div>
 
-        <div class="grid grid-2">
+        <p class="search-hint" id="course-filter-count" role="status" aria-live="polite" aria-atomic="true">2 कोर्स दिखाए जा रहे हैं</p>
+
+        <div class="grid grid-2" id="course-list">
           <article class="card course-card" data-course-exam="ukpsc">
             <span class="course-kicker">UKPSC</span>
             <h3>UKPSC PCS प्रारंभिक परीक्षा</h3>
