@@ -16,7 +16,8 @@ class InternalLinkCheckerTests(unittest.TestCase):
             encoding="utf-8",
         )
         (self.root / "assets" / "site.css").write_text("body {}", encoding="utf-8")
-        (self.root / "notes" / "polity" / "page.html").write_text(
+        self.nested_page = self.root / "notes" / "polity" / "page.html"
+        self.nested_page.write_text(
             '<link href="/assets/site.css"><a href="../../index.html?from=notes#top">Home</a>',
             encoding="utf-8",
         )
@@ -31,35 +32,39 @@ class InternalLinkCheckerTests(unittest.TestCase):
         self.assertEqual(issues, [])
 
     def test_reports_missing_local_target(self):
+        self.nested_page.write_text("<p>Nested page</p>", encoding="utf-8")
         (self.root / "index.html").write_text('<a href="missing.html">Missing</a>', encoding="utf-8")
         _, _, issues = check_site(self.root)
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].target, "missing.html")
 
     def test_ignores_external_urls_and_accepts_existing_fragment(self):
+        self.nested_page.write_text("<p>Nested page</p>", encoding="utf-8")
         (self.root / "index.html").write_text(
             '<h2 id="top">Top</h2><a href="https://example.com/page">External</a><a href="#top">Top</a>',
             encoding="utf-8",
         )
         _, checked, issues = check_site(self.root)
-        self.assertEqual(checked, 1)
+        self.assertEqual(checked, 2)
         self.assertEqual(issues, [])
 
     def test_reports_missing_fragment_target(self):
+        self.nested_page.write_text("<p>Nested page</p>", encoding="utf-8")
         (self.root / "index.html").write_text('<a href="#not-here">Broken jump</a>', encoding="utf-8")
         _, _, issues = check_site(self.root)
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0].reason, "fragment target does not exist")
 
     def test_accepts_legacy_named_anchor(self):
-        (self.root / "index.html").write_text('<a name="legacy-section"></a>', encoding="utf-8")
-        (self.root / "notes" / "polity" / "page.html").write_text(
+        self.nested_page.write_text(
             '<a href="../../index.html#legacy-section">Legacy</a>', encoding="utf-8"
         )
+        (self.root / "index.html").write_text('<a name="legacy-section"></a>', encoding="utf-8")
         _, _, issues = check_site(self.root)
         self.assertEqual(issues, [])
 
     def test_rejects_paths_that_escape_site_root(self):
+        self.nested_page.write_text("<p>Nested page</p>", encoding="utf-8")
         (self.root / "index.html").write_text('<a href="../../outside.html">Outside</a>', encoding="utf-8")
         _, _, issues = check_site(self.root)
         self.assertEqual(len(issues), 1)
