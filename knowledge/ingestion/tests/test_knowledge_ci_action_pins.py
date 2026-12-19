@@ -21,7 +21,7 @@ class KnowledgeCiActionPinTests(unittest.TestCase):
         content = WORKFLOW.read_text(encoding="utf-8")
         actual = {}
         for line in content.splitlines():
-            match = re.match(r"\\s*(?:-\\s*)?uses:\\s*([^\\s#]+)(?:\\s+#\\s*(v[^\\s]+))?\\s*$", line)
+            match = re.match(r"\s*(?:-\s*)?uses:\s*([^\s#]+)(?:\s+#\s*(v[^\s]+))?\s*$", line)
             if not match:
                 continue
             action_ref, release = match.groups()
@@ -34,7 +34,7 @@ class KnowledgeCiActionPinTests(unittest.TestCase):
 
     def test_workflow_keeps_read_only_repository_permissions(self):
         content = WORKFLOW.read_text(encoding="utf-8")
-        self.assertRegex(content, r"(?m)^permissions:\\n  contents: read\\s*$")
+        self.assertRegex(content, r"(?m)^permissions:\n  contents: read\s*$")
 
     def test_browser_practice_test_assets_are_checked_for_syntax(self):
         content = WORKFLOW.read_text(encoding="utf-8")
