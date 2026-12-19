@@ -8,12 +8,19 @@ on:
       - 'assets/divisions.js'
       - 'assets/admin.js'
       - '*.html'
+      - 'scripts/**'
       - '.github/workflows/knowledge-ci.yml'
       - '.github/workflows/grafana-github-monitoring.yml'
   pull_request:
     paths:
       - 'knowledge/**'
+      - 'assets/platform.js'
+      - 'assets/divisions.js'
+      - 'assets/admin.js'
+      - '*.html'
+      - 'scripts/**'
       - '.github/workflows/knowledge-ci.yml'
+      - '.github/workflows/grafana-github-monitoring.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,19 +28,22 @@ jobs:
   python-checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Install backend dependencies
         run: python -m pip install -r knowledge/backend/requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q knowledge
-      - name: Check browser JavaScript syntax
+      - name: Check browser and practice-test JavaScript syntax
         run: |
           node --check assets/admin.js
           node --check assets/platform.js
           node --check assets/divisions.js
+          node --check assets/test.js
+          node --check assets/test-runner.js
+          node --check assets/test-history-ancient-1.js
       - name: Run ingestion tests
         run: python -m unittest discover -s knowledge/ingestion/tests -v
       - name: Run backend tests
