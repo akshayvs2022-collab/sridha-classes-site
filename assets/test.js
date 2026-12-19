@@ -244,6 +244,7 @@
   var LIMIT = TEST.minutes * 60;
   var remaining = LIMIT;
   var timerId = null;
+  var deadlineAt = null;
   var submitted = false;
   var scoreFields = {
     value: document.getElementById("score-value"),
@@ -311,23 +312,35 @@
     timerEl.classList.toggle("is-low", remaining <= 120);
   }
 
+  function secondsRemaining(deadline, now) {
+    return Math.max(0, Math.ceil((deadline - now) / 1000));
+  }
+
+  function updateTimer() {
+    if (deadlineAt === null || submitted) return;
+    remaining = secondsRemaining(deadlineAt, Date.now());
+    renderTimer();
+    if (remaining === 0) {
+      if (timerId) window.clearInterval(timerId);
+      timerId = null;
+      deadlineAt = null;
+      submitTest(true);
+    }
+  }
+
   function startTimer() {
     if (timerId) window.clearInterval(timerId);
     remaining = LIMIT;
+    deadlineAt = Date.now() + LIMIT * 1000;
     renderTimer();
-    timerId = window.setInterval(function () {
-      remaining -= 1;
-      if (remaining <= 0) {
-        remaining = 0;
-        renderTimer();
-        window.clearInterval(timerId);
-        timerId = null;
-        submitTest(true);
-        return;
-      }
-      renderTimer();
-    }, 1000);
+    timerId = window.setInterval(updateTimer, 1000);
   }
+
+  // Browsers throttle intervals in background tabs; recompute against the
+  // original deadline immediately when the learner returns to the test.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) updateTimer();
+  });
 
   function markOptions() {
     TEST.questions.forEach(function (item, index) {
@@ -388,6 +401,7 @@
       window.clearInterval(timerId);
       timerId = null;
     }
+    deadlineAt = null;
 
     var choices = [];
     var correct = 0;
