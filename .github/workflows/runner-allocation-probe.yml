@@ -1,6 +1,10 @@
 name: Runner allocation probe
 
 on:
+  push:
+    branches: [ci/runner-allocation-probe]
+    paths:
+      - '.github/workflows/runner-allocation-probe.yml'
   pull_request:
     branches: [main]
     paths:
