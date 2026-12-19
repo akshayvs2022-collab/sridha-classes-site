@@ -56,15 +56,25 @@
   var courseChips = Array.prototype.slice.call(document.querySelectorAll("[data-course-filter]"));
   var courseCards = Array.prototype.slice.call(document.querySelectorAll("[data-course-exam]"));
 
+  var courseFilterCount = document.getElementById("course-filter-count");
+
   function applyCourseFilter(value) {
+    var visible = 0;
     courseCards.forEach(function (card) {
       var exams = (card.getAttribute("data-course-exam") || "").split(" ");
       var show = value === "all" || exams.indexOf(value) !== -1;
       card.hidden = !show;
+      if (show) visible += 1;
     });
+
+    if (courseFilterCount) {
+      courseFilterCount.textContent =
+        visible === 0 ? "कोई कोर्स नहीं मिला" : visible + " कोर्स दिखाए जा रहे हैं";
+    }
   }
 
   if (courseChips.length && courseCards.length) {
+    applyCourseFilter("all");
     courseChips.forEach(function (chip) {
       chip.addEventListener("click", function () {
         var value = chip.getAttribute("data-course-filter");
