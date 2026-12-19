@@ -13,7 +13,7 @@ const source = fs.readFileSync(
 
 function loadSecondsRemaining() {
   const match = source.match(
-    /function secondsRemaining\\(deadline, now\\)\\s*\\{[\\s\\S]*?\\n  \\}/
+    /function secondsRemaining\(deadline, now\)\s*\{[\s\S]*?\n  \}/
   );
   assert.ok(match, "production countdown helper should exist");
   return vm.runInNewContext("(" + match[0] + ")");
@@ -36,20 +36,20 @@ test("countdown never becomes negative after the deadline", () => {
 });
 
 test("timer derives remaining time from a fixed deadline, not interval ticks", () => {
-  assert.match(source, /deadlineAt = Date\\.now\\(\\) \\+ LIMIT \\* 1000/);
-  assert.match(source, /secondsRemaining\\(deadlineAt, Date\\.now\\(\\)\\)/);
-  assert.match(source, /window\\.setInterval\\(updateTimer, 1000\\)/);
+  assert.match(source, /deadlineAt = Date\.now\(\) \+ LIMIT \* 1000/);
+  assert.match(source, /secondsRemaining\(deadlineAt, Date\.now\(\)\)/);
+  assert.match(source, /window\.setInterval\(updateTimer, 1000\)/);
   assert.doesNotMatch(source, /remaining -= 1/);
 });
 
 test("returning to the tab immediately refreshes the timer", () => {
   assert.match(
     source,
-    /document\\.addEventListener\\("visibilitychange",[\\s\\S]*?if \\(!document\\.hidden\\) updateTimer\\(\\)/
+    /document\.addEventListener\("visibilitychange",[\s\S]*?if \(!document\.hidden\) updateTimer\(\)/
   );
 });
 
 test("manual and automatic submission clear the active deadline", () => {
-  assert.match(source, /deadlineAt = null;\\s*\\n\\s*var choices = \\[\\]/);
-  assert.match(source, /deadlineAt = null;\\s*\\n\\s*submitTest\\(true\\)/);
+  assert.match(source, /deadlineAt = null;\s*\n\s*var choices = \[\]/);
+  assert.match(source, /deadlineAt = null;\s*\n\s*submitTest\(true\)/);
 });
