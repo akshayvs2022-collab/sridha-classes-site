@@ -8,6 +8,7 @@ on:
       - 'assets/divisions.js'
       - 'assets/admin.js'
       - '*.html'
+      - 'scripts/**'
       - '.github/workflows/knowledge-ci.yml'
       - '.github/workflows/grafana-github-monitoring.yml'
   pull_request:
@@ -17,6 +18,7 @@ on:
       - 'assets/divisions.js'
       - 'assets/admin.js'
       - '*.html'
+      - 'scripts/**'
       - '.github/workflows/knowledge-ci.yml'
       - '.github/workflows/grafana-github-monitoring.yml'
   workflow_dispatch:
@@ -39,6 +41,12 @@ jobs:
           node --check assets/admin.js
           node --check assets/platform.js
           node --check assets/divisions.js
+      - name: Run Node regression tests
+        run: |
+          for test_file in scripts/*.test.cjs; do
+            [ -f "$test_file" ] || continue
+            node --test "$test_file"
+          done
       - name: Run ingestion tests
         run: python -m unittest discover -s knowledge/ingestion/tests -v
       - name: Run backend tests
