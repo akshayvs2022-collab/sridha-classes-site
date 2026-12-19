@@ -20,11 +20,8 @@ class GrafanaWorkflowPermissionTests(unittest.TestCase):
     def test_worker_telemetry_uses_minimal_allowlisted_columns(self):
         content = WORKFLOW.read_text(encoding="utf-8")
         projection = "select=worker_type,team_name,status,last_seen_at"
-        self.assertEqual(content.count(projection), 2)
-        self.assertNotRegex(
-            content,
-            r"select=[^\\s\"&]*(?:details|current_task_id|current_job_id|process_started_at)",
-        )
+        projections = re.findall(r"select=([A-Za-z0-9_,]+)", content)
+        self.assertEqual(projections, [projection.split("=", 1)[1]] * 2)
 
     def test_event_payload_and_external_integrations_remain_configured(self):
         content = WORKFLOW.read_text(encoding="utf-8")
