@@ -106,7 +106,7 @@ jobs:
           response="$(curl --fail --silent --show-error \
             --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
-            "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at,process_started_at,current_task_id,current_job_id,details&order=last_seen_at.desc&limit=100")"
+            "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at&order=last_seen_at.desc&limit=100")"
           timestamp="$(date -u +%s%N)"
           jq -c --arg ts "$timestamp" '
             if length == 0 then
@@ -159,7 +159,7 @@ jobs:
           set -euo pipefail
           base_url="${GRAFANA_LOKI_URL%/}"
           if [[ "$base_url" == */loki/api/v1/push ]]; then push_url="$base_url"; else push_url="$base_url/loki/api/v1/push"; fi
-          response="$(curl --fail --silent --show-error --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at,current_task_id,current_job_id&status=eq.busy&order=last_seen_at.desc&limit=100")"
+          response="$(curl --fail --silent --show-error --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at&status=eq.busy&order=last_seen_at.desc&limit=100")"
           ts="$(date -u +%s%N)"
           jq -n --arg ts "$ts" --argjson rows "$response" '
             ($rows | map(select((now - (.last_seen_at | fromdateiso8601)) > 900))) as $stale
