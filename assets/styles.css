@@ -1957,3 +1957,9 @@ body.note-open { overflow: hidden; }
 .q-comment-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:.45rem}
 .q-comment-status{font-size:.78rem;color:#53645a}
 @media(max-width:560px){.q-explain-head{flex-direction:column}.q-comment-toggle{align-self:flex-end}}
+
+/* Uttarakhand Scaler: responsive two-column subject layout */
+.scaler-subject-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:start}
+.scaler-subject-grid>.subject-section{min-width:0;margin:0}
+.scaler-subject-grid .test-card{height:100%;box-sizing:border-box}
+@media(max-width:700px){.scaler-subject-grid{grid-template-columns:1fr}}
