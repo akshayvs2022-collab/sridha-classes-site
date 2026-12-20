@@ -1,4 +1,4 @@
-/* 65 questions transcribed from the user's scans. Answer indices verified against the separately supplied clear answer-key strips. */
+/* 65 questions transcribed from the user's scans. Answer indices verified against the separately supplied clear answer-key strips; selected OCR spellings corrected by visual review. */
 window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
   {
     "id": 1,
@@ -377,7 +377,7 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
     "q": "किन रोगों की औषधि के रूप में कस्तूरी का प्रयोग किया जाता है?",
     "options": [
       "दमा व निमोनिया",
-      "मिरगी व बाकायूरिस",
+      "मिरगी व बांकायूरिस",
       "हृदय सम्बन्धी रोग",
       "उपर्युक्त सभी"
     ],
@@ -389,7 +389,7 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
     "q": "रासायनिक रूप में कस्तूरी है—",
     "options": [
       "सोडियम इथाइल",
-      "मिथाइल साइक्लोपेन्टाडेकेनाल",
+      "मिथाइल ट्राईक्लोरो टेट्राडेकेनाल",
       "मेथेन",
       "इनमें से कोई नहीं"
     ],
@@ -424,9 +424,9 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
     "id": 36,
     "q": "कौंचुला खर्क (चमोली) में कस्तूरी मृग प्रजनन व संरक्षण केंद्र की स्थापना किस वर्ष हुई?",
     "options": [
-      "1982 ई.",
-      "1983 ई.",
-      "1984 ई.",
+      "1902 ई.",
+      "1963 ई.",
+      "1964 ई.",
       "1988 ई."
     ],
     "answer": 0,
@@ -437,7 +437,7 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
     "q": "महरूड़ी कस्तूरी मृग अनुसंधान की स्थापना किस वर्ष की गयी?",
     "options": [
       "1971",
-      "1976",
+      "1975",
       "1975",
       "1974"
     ],
@@ -446,7 +446,7 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
   },
   {
     "id": 38,
-    "q": "किस पुष्प को हिमालयी क्षेत्रों का ब्रह्म कमल कहा जाता है?",
+    "q": "किस पुष्प को हिमालयी पुष्पों का ब्रह्म कमल कहा जाता है?",
     "options": [
       "कमल",
       "बुरांश",
