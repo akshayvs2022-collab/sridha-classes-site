@@ -4,17 +4,19 @@
 (function () {
   "use strict";
 
-  /* ---------- Central SRIDHA student account gate ---------- */
+  /* ---------- Central SRIDHA student account preview gate ---------- */
   var sitePath = window.location.pathname;
-  var isLoginPage = sitePath.slice(-11) === "/login.html";
-  var isHomePage = sitePath === "/" || sitePath.slice(-11) === "/index.html";
-  var isCurrentAffairsPage = sitePath.toLowerCase().indexOf("current-affairs") !== -1;
-  var isNotesPage = sitePath.toLowerCase().slice(-10) === "/notes.html";
-  var isContactPage = sitePath.toLowerCase().slice(-13) === "/contact.html";
+  var lowerPath = sitePath.toLowerCase();
+  var isLoginPage = lowerPath.slice(-10) === "/login.html";
+  var isHomePage = sitePath === "/" || lowerPath.slice(-11) === "/index.html";
+  var isCurrentAffairsPage = lowerPath.indexOf("current-affairs") !== -1;
+  var isNotesPage = lowerPath.slice(-10) === "/notes.html";
+  var isContactPage = lowerPath.slice(-13) === "/contact.html";
+  var isPublicPage = isLoginPage || isHomePage || isCurrentAffairsPage || isNotesPage || isContactPage;
   var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
-  // Homepage, shared notes, current-affairs pages, and contact page are public.
-  // Personal notes (my-notes.html) and other student pages remain behind login.
-  if (!isLoginPage && !isHomePage && !isCurrentAffairsPage && !isNotesPage && !isContactPage && !isAuthCallback) {
+
+  // Public pages remain fully open. Other pages show a preview and require login for the rest.
+  if (!isPublicPage && !isAuthCallback) {
     var authScript = document.createElement("script");
     authScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
     authScript.onload = function () {
@@ -24,10 +26,41 @@
         "sb_publishable_hnvzmexAYZWvkVXAsPWgfg_5oSBYcFR"
       );
       accountClient.auth.getSession().then(function (result) {
-        if (result.error || !result.data.session) {
-          var returnTo = window.location.pathname + window.location.search + window.location.hash;
-          window.location.replace(new URL("../login.html?returnTo=" + encodeURIComponent(returnTo), document.querySelector('script[src*="assets/app.js"]').src).href);
+        if (!result.error && result.data.session) return;
+        var main = document.querySelector("main");
+        if (!main || main.querySelector("[data-login-preview-gate]")) return;
+
+        var preview = main.firstElementChild;
+        var locked = document.createElement("div");
+        locked.className = "sridha-locked-content";
+        while (preview && preview.nextElementSibling) {
+          locked.appendChild(preview.nextElementSibling);
         }
+        if (locked.children.length) {
+          main.appendChild(locked);
+        } else {
+          locked.textContent = "इस सामग्री को देखने के लिए Student Login आवश्यक है।";
+          main.appendChild(locked);
+        }
+
+        var style = document.createElement("style");
+        style.textContent =
+          ".sridha-locked-content{position:relative;max-height:260px;overflow:hidden;filter:blur(3px);opacity:.62;pointer-events:none;user-select:none}" +
+          ".sridha-locked-content:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent,#fff)}" +
+          ".sridha-login-gate{max-width:760px;margin:1.5rem auto 3rem;padding:1.5rem 1.25rem;text-align:center;background:#fff;border:1px solid #d9e2da;border-radius:16px;box-shadow:0 8px 26px rgba(15,81,50,.10);position:relative;z-index:2}" +
+          ".sridha-login-gate h2{color:#0b3d26;margin:.2rem 0 .6rem}.sridha-login-gate p{margin:.4rem 0 1rem}.sridha-login-gate a{display:inline-block;padding:.75rem 1.25rem;border-radius:8px;background:#0f5132;color:#fff;text-decoration:none;font-weight:700}";
+        document.head.appendChild(style);
+
+        var gateCard = document.createElement("section");
+        gateCard.className = "sridha-login-gate";
+        gateCard.setAttribute("data-login-preview-gate", "");
+        gateCard.innerHTML = "<h2>पूरी सामग्री देखने के लिए Login करें</h2><p>आप इस पेज का preview देख सकते हैं। पूरी अध्ययन सामग्री, प्रश्न और सुविधाएँ खोलने के लिए अपना free Student Account इस्तेमाल करें।</p>";
+        var loginLink = document.createElement("a");
+        loginLink.textContent = "Student Login / Create Free Account";
+        var returnTo = window.location.pathname + window.location.search + window.location.hash;
+        loginLink.href = new URL("../login.html?returnTo=" + encodeURIComponent(returnTo), document.querySelector('script[src*="assets/app.js"]').src).href;
+        gateCard.appendChild(loginLink);
+        main.appendChild(gateCard);
       });
     };
     document.head.appendChild(authScript);
