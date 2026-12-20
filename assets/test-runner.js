@@ -242,9 +242,63 @@
       dl.appendChild(right);
       card.appendChild(dl);
 
-      var explain = el("p", "q-explain");
-      explain.appendChild(el("strong", "", "व्याख्या: "));
-      explain.appendChild(document.createTextNode(item.explanation));
+      var explain = el("div", "q-explain-wrap");
+      var explainHead = el("div", "q-explain-head");
+      var explainText = el("p", "q-explain");
+      explainText.appendChild(el("strong", "", "व्याख्या: "));
+      explainText.appendChild(document.createTextNode(item.explanation));
+      var commentButton = el("button", "q-comment-toggle", "टिप्पणी करें");
+      commentButton.type = "button";
+      commentButton.setAttribute("aria-expanded", "false");
+      explainHead.appendChild(explainText);
+      explainHead.appendChild(commentButton);
+      explain.appendChild(explainHead);
+
+      var commentPanel = el("div", "q-comment-panel");
+      commentPanel.hidden = true;
+      var commentInput = document.createElement("textarea");
+      commentInput.className = "q-comment-input";
+      commentInput.rows = 2;
+      commentInput.maxLength = 1000;
+      commentInput.placeholder = "इस प्रश्न या व्याख्या पर अपना सवाल/सुझाव लिखें…";
+      var commentActions = el("div", "q-comment-actions");
+      var saveComment = el("button", "q-comment-save", "टिप्पणी सेव करें");
+      saveComment.type = "button";
+      var commentStatus = el("span", "q-comment-status", "");
+      commentActions.appendChild(saveComment);
+      commentActions.appendChild(commentStatus);
+      commentPanel.appendChild(commentInput);
+      commentPanel.appendChild(commentActions);
+      explain.appendChild(commentPanel);
+
+      var commentKey = "sridha_question_comments_" + TEST_ID;
+      function readQuestionComment() {
+        try {
+          var comments = JSON.parse(window.localStorage.getItem(commentKey) || "{}");
+          return comments[String(index + 1)] || "";
+        } catch (err) { return ""; }
+      }
+      commentInput.value = readQuestionComment();
+      if (commentInput.value) commentStatus.textContent = "पहले की टिप्पणी सेव है।";
+      commentButton.addEventListener("click", function () {
+        commentPanel.hidden = !commentPanel.hidden;
+        commentButton.setAttribute("aria-expanded", String(!commentPanel.hidden));
+        commentButton.textContent = commentPanel.hidden ? "टिप्पणी करें" : "टिप्पणी बंद करें";
+        if (!commentPanel.hidden) commentInput.focus();
+      });
+      saveComment.addEventListener("click", function () {
+        try {
+          var comments = JSON.parse(window.localStorage.getItem(commentKey) || "{}");
+          var value = commentInput.value.trim();
+          if (value) comments[String(index + 1)] = value;
+          else delete comments[String(index + 1)];
+          window.localStorage.setItem(commentKey, JSON.stringify(comments));
+          commentStatus.textContent = value ? "टिप्पणी सेव हो गई।" : "टिप्पणी हटा दी गई।";
+        } catch (err) {
+          commentStatus.textContent = "सेव नहीं हुआ — browser storage उपलब्ध नहीं है।";
+        }
+      });
+
       card.appendChild(explain);
 
       reviewList.appendChild(card);
