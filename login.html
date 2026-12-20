@@ -18,7 +18,7 @@
 <li><a class="nav-link" href="index.html">होम</a></li><li><a class="nav-link" href="current-affairs.html">करेंट अफेयर्स</a></li><li><a class="nav-link" href="knowledge-house.html">Knowledge House</a></li><li><a class="nav-link" href="notes.html">नोट्स</a></li><li><a class="nav-link" href="test-series.html">टेस्ट सीरीज़</a></li><li><a class="nav-link" href="contact.html">संपर्क</a></li><li><a class="nav-link" href="login.html" aria-current="page">Student Login</a></li>
 </ul></nav></div></header>
 <main id="main"><div class="account-wrap"><section class="account-card">
-<h1>Student Account</h1><p>अपने free student account से login करें। आपका test history आपके account में सुरक्षित रहेगा।</p>
+<h1>SRIDHA CLASSES Student Account</h1><p>अपने SRIDHA CLASSES Student Account से Login करें। एक ही Account से पूरी वेबसाइट की अध्ययन सामग्री और Student सुविधाएँ उपलब्ध होंगी।</p>
 <form id="account-form">
 <label for="student-name">Student name (registration के लिए)</label><input id="student-name" name="name" autocomplete="name" maxlength="80" placeholder="अपना नाम">
 <label for="student-email">Email</label><input id="student-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
@@ -34,7 +34,7 @@ var client=window.supabase.createClient("https://hqeihrfdcaxwctdnlpev.supabase.c
 var form=document.getElementById("account-form"),status=document.getElementById("account-status"),info=document.getElementById("account-info"),logout=document.getElementById("logout-btn");
 var email=document.getElementById("student-email"),password=document.getElementById("student-password"),name=document.getElementById("student-name");
 function message(t){status.textContent=t}
-function continueToSite(){var target=new URLSearchParams(window.location.search).get("returnTo");if(target){var safe=new URL(target,window.location.origin);if(safe.origin===window.location.origin){window.location.assign(safe.href);return}}window.location.assign("test-series.html")}
+function continueToSite(){var target=new URLSearchParams(window.location.search).get("returnTo");if(target){var safe=new URL(target,window.location.origin);if(safe.origin===window.location.origin){window.location.assign(safe.href);return}}window.location.assign("dashboard.html")}
 async function refresh(){var r=await client.auth.getUser();if(r.data.user){message("Logged in: "+r.data.user.email);logout.hidden=false;info.textContent="आपका account सक्रिय है। अब Test Series खोलकर टेस्ट दें और अपनी history देखें।"}else{logout.hidden=true}}
 form.addEventListener("submit",async function(e){e.preventDefault();message("Logging in…");var r=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(r.error){message("Login failed: "+r.error.message);return}message("Login successful.");await refresh();continueToSite()});
 document.getElementById("register-btn").addEventListener("click",async function(){if(!email.value.trim()||!password.value){message("Email और password भरें।");return}if(password.value.length<8){message("Password कम से कम 8 characters का होना चाहिए।");return}message("Creating account…");var r=await client.auth.signUp({email:email.value.trim(),password:password.value,options:{data:{full_name:name.value.trim()}}});if(r.error){message("Registration failed: "+r.error.message);return}if(r.data.session){message("Account created and logged in.");await refresh();continueToSite()}else{message("Account created. कृपया confirmation email खोलकर account verify करें, फिर Login करें।")}});
