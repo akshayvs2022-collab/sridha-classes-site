@@ -7,8 +7,10 @@
   /* ---------- Central SRIDHA student account gate ---------- */
   var sitePath = window.location.pathname;
   var isLoginPage = sitePath.slice(-11) === "/login.html";
+  var isHomePage = sitePath === "/" || sitePath.slice(-11) === "/index.html";
   var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
-  if (!isLoginPage && !isAuthCallback) {
+  // The public landing page must remain accessible without an account.
+  if (!isLoginPage && !isHomePage && !isAuthCallback) {
     var authScript = document.createElement("script");
     authScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
     authScript.onload = function () {
@@ -68,7 +70,8 @@
   /* ---------- Site-wide student account link ---------- */
   if (nav) {
     var navList = nav.querySelector("ul");
-    if (navList && !nav.querySelector('[data-student-account-link]')) {
+    var hasStudentLoginLink = navList && navList.querySelector('a[href$="login.html"], a[href*="/login.html"]');
+    if (navList && !hasStudentLoginLink && !nav.querySelector('[data-student-account-link]')) {
       var accountItem = document.createElement("li");
       accountItem.setAttribute("data-student-account-link", "");
       var accountLink = document.createElement("a");
