@@ -40,6 +40,7 @@ if (-not $siteRoot) {
 }
 Set-Location -LiteralPath $siteRoot
 Write-Host "Serving website folder: $siteRoot" -ForegroundColor Cyan
+$siteUrl = "http://$($ip):8000/"
 $tailscale = Get-Command "tailscale.exe" -ErrorAction SilentlyContinue
 if (-not $tailscale) {
   $candidate = Join-Path $env:ProgramFiles "Tailscale\tailscale.exe"
@@ -64,19 +65,31 @@ $python = Get-Command "py.exe" -ErrorAction SilentlyContinue
 if ($python) {
   $pythonArgs = @("-3", "-m", "http.server", "8000", "--bind", $ip)
   Write-Host "SRIDHA CLASSES is available on this laptop and your Tailscale devices:"
-  Write-Host "http://$($ip):8000" -ForegroundColor Green
+  Write-Host $siteUrl -ForegroundColor Green
+  Write-Host "Opening the website in your default browser..."
+  $server = Start-Process -FilePath $python.Source -ArgumentList $pythonArgs -PassThru -NoNewWindow
+  Start-Sleep -Seconds 2
+  Start-Process $siteUrl
   Write-Host "Keep this window open while using the site. Press Ctrl+C to stop."
-  & $python.Source @pythonArgs
-  exit $LASTEXITCODE
+  try { Wait-Process -Id $server.Id } finally {
+    if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+  }
+  exit $server.ExitCode
 }
 
 $python = Get-Command "python.exe" -ErrorAction SilentlyContinue
 if ($python) {
   Write-Host "SRIDHA CLASSES is available on this laptop and your Tailscale devices:"
-  Write-Host "http://$($ip):8000" -ForegroundColor Green
+  Write-Host $siteUrl -ForegroundColor Green
+  Write-Host "Opening the website in your default browser..."
+  $server = Start-Process -FilePath $python.Source -ArgumentList @("-m", "http.server", "8000", "--bind", $ip) -PassThru -NoNewWindow
+  Start-Sleep -Seconds 2
+  Start-Process $siteUrl
   Write-Host "Keep this window open while using the site. Press Ctrl+C to stop."
-  & $python.Source -m http.server 8000 --bind $ip
-  exit $LASTEXITCODE
+  try { Wait-Process -Id $server.Id } finally {
+    if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+  }
+  exit $server.ExitCode
 }
 
 Write-Host "Python 3 was not found. Install Python 3, then run this script again." -ForegroundColor Yellow
