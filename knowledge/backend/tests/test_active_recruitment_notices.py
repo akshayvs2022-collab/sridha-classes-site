@@ -59,6 +59,13 @@ class ActiveRecruitmentNoticeTests(unittest.TestCase):
         self.assertIn("पूरा विज्ञापन पढ़ें", self.page)
         self.assertIn("पात्रता या परीक्षा-पैटर्न का विकल्प नहीं", self.page)
 
+    def test_admit_card_notice_links_to_official_notice_and_index(self):
+        self.assertIn("11 दिसंबर 2026 — प्रवेश-पत्र संबंधी विज्ञप्ति", self.page)
+        self.assertIn("कनिष्ठ सहायक", self.page)
+        self.assertIn("आशुलिपिक ग्रेड-1", self.page)
+        self.assertIn("202612111233926644.pdf", self.page)
+        self.assertIn("https://sssc.uk.gov.in/document-category/admit-card-links/", self.page)
+
 
 if __name__ == "__main__":
     unittest.main()
