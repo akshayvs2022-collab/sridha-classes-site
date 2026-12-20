@@ -40,7 +40,6 @@ if (-not $siteRoot) {
 }
 Set-Location -LiteralPath $siteRoot
 Write-Host "Serving website folder: $siteRoot" -ForegroundColor Cyan
-$siteUrl = "http://$($ip):8000/"
 $tailscale = Get-Command "tailscale.exe" -ErrorAction SilentlyContinue
 if (-not $tailscale) {
   $candidate = Join-Path $env:ProgramFiles "Tailscale\tailscale.exe"
@@ -60,6 +59,7 @@ if ($LASTEXITCODE -ne 0 -or $ipOutput -notcontains $configuredIp) {
   exit 1
 }
 $ip = $configuredIp
+$siteUrl = "http://$($ip):8000/"
 
 $python = Get-Command "py.exe" -ErrorAction SilentlyContinue
 if ($python) {
