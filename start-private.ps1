@@ -34,7 +34,7 @@ foreach ($candidate in $candidates) {
 }
 if (-not $siteRoot) {
   Write-Host "SRIDHA homepage was not found. This launcher is not inside the website folder." -ForegroundColor Red
-  Write-Host "Expected both index.html and assets\\styles.css in the website root." -ForegroundColor Yellow
+  Write-Host "Expected both index.html and assets\styles.css in the website root." -ForegroundColor Yellow
   Write-Host "Open the cloned sridha-classes-site folder and run start-private.ps1 from there." -ForegroundColor Yellow
   exit 1
 }
