@@ -118,76 +118,64 @@
   var TOTAL = TEST.length;
   var student = null;
 
-  function getStudent() {
-    try {
-      var saved = JSON.parse(window.localStorage.getItem(STUDENT_KEY) || "null");
-      if (saved && saved.id && saved.name) return saved;
-    } catch (err) {}
-    return null;
-  }
-
-  function ensureStudent(name) {
-    var current = getStudent();
-    var id = current && current.id;
-    if (!id) {
-      id = (window.crypto && window.crypto.randomUUID)
-        ? window.crypto.randomUUID()
-        : "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-    }
-    student = { id: id, name: name.trim() };
-    window.localStorage.setItem(STUDENT_KEY, JSON.stringify(student));
-    return student;
-  }
+  var supabaseClient = window.supabase && window.supabase.createClient
+    ? window.supabase.createClient("https://hqeihrfdcaxwctdnlpev.supabase.co", "sb_publishable_hnvzmexAYZWvkVXAsPWgfg_5oSBYcFR")
+    : null;
+  var authUser = null;
 
   function renderStudentGate() {
     var wrap = document.querySelector(".section .wrap");
     if (!wrap) return;
     var gate = el("section", "student-gate");
     gate.id = "student-gate";
-    gate.innerHTML = '<h2>विद्यार्थी विवरण</h2><p>अपना नाम दर्ज करें। लॉगिन या पासवर्ड की आवश्यकता नहीं है।</p><label for="student-name">विद्यार्थी का नाम</label><input id="student-name" type="text" maxlength="80" autocomplete="name" placeholder="अपना नाम लिखें" required><button class="btn btn-primary" id="student-start" type="button">Start Test</button><p class="student-gate-note">आपके प्रयास इसी ब्राउज़र और डिवाइस पर सुरक्षित रहेंगे।</p><div id="student-history"></div>';
+    gate.innerHTML = '<h2>Student Login / Register</h2><p>Free email + password login. No mobile OTP.</p><label for="student-name">Student Name</label><input id="student-name" type="text" maxlength="80" autocomplete="name" placeholder="Your full name"><label for="student-email">Email</label><input id="student-email" type="email" autocomplete="email" placeholder="you@example.com"><label for="student-password">Password</label><input id="student-password" type="password" minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><div class="student-auth-actions"><button class="btn btn-primary" id="student-login" type="button">Login</button><button class="btn btn-outline" id="student-register" type="button">Create Free Account</button></div><p id="student-auth-status" role="status"></p><div id="student-history"></div>';
     var bar = document.getElementById("test-bar");
     wrap.insertBefore(gate, bar);
-    var nameInput = gate.querySelector("#student-name");
-    var old = getStudent();
-    if (old) nameInput.value = old.name;
     var protectedNodes = [bar, document.getElementById("intro-note"), form, resultBox, reviewBox];
     protectedNodes.forEach(function(node){ if(node) node.hidden = true; });
-    gate.querySelector("#student-start").addEventListener("click", function(){
-      var name = nameInput.value.trim();
-      if (!name) { nameInput.focus(); nameInput.setCustomValidity("कृपया अपना नाम लिखें।"); nameInput.reportValidity(); return; }
-      nameInput.setCustomValidity("");
-      ensureStudent(name);
-      protectedNodes.forEach(function(node){ if(node) node.hidden = false; });
-      gate.hidden = true;
-      renderStudentHistory();
-      startTimer();
+    var nameInput=gate.querySelector("#student-name"), emailInput=gate.querySelector("#student-email"), passInput=gate.querySelector("#student-password"), status=gate.querySelector("#student-auth-status");
+    function validate(){ if(!supabaseClient){status.textContent="Authentication service did not load. Refresh and try again.";return false;} if(!emailInput.value.trim() || passInput.value.length<8){status.textContent="Enter a valid email and a password of at least 8 characters.";return false;} return true; }
+    function enter(user){
+      authUser=user; student={id:user.id,name:(user.user_metadata&&user.user_metadata.full_name)||nameInput.value.trim()||user.email};
+      protectedNodes.forEach(function(node){if(node)node.hidden=false;}); gate.hidden=true;
+      renderStudentHistory(); startTimer();
+    }
+    gate.querySelector("#student-login").addEventListener("click",async function(){
+      if(!validate())return; status.textContent="Signing in...";
+      var result=await supabaseClient.auth.signInWithPassword({email:emailInput.value.trim(),password:passInput.value});
+      if(result.error){status.textContent=result.error.message;return;} enter(result.data.user);
     });
-    renderStudentHistory();
+    gate.querySelector("#student-register").addEventListener("click",async function(){
+      if(!validate())return; if(!nameInput.value.trim()){status.textContent="Enter your name to register.";nameInput.focus();return;}
+      status.textContent="Creating account...";
+      var result=await supabaseClient.auth.signUp({email:emailInput.value.trim(),password:passInput.value,options:{data:{full_name:nameInput.value.trim()},emailRedirectTo:window.location.href}});
+      if(result.error){status.textContent=result.error.message;return;}
+      if(result.data.session && result.data.user){enter(result.data.user);}
+      else {status.textContent="Account created. Check your email and confirm it, then return here and Login.";}
+    });
+    supabaseClient.auth.getSession().then(function(result){
+      if(result.data.session) enter(result.data.session.user);
+    });
   }
 
-  function renderStudentHistory() {
-    var host = document.getElementById("student-history");
-    if (!host) return;
-    var current = getStudent();
-    if (!current) { host.textContent = ""; return; }
-    var attempts = readScores().filter(function(item){ return item && item.studentId === current.id && item.testId === TEST_ID; });
-    var heading = el("h3", "", "आपकी पिछली कोशिशें");
-    host.textContent = "";
-    host.appendChild(heading);
-    host.appendChild(el("p", "", "विद्यार्थी: " + current.name + " · कुल प्रयास: " + attempts.length));
-    if (!attempts.length) {
-      host.appendChild(el("p", "", "इस टेस्ट का अभी कोई पुराना परिणाम नहीं है।"));
-      return;
-    }
-    var list = el("ol", "student-attempt-list");
-    attempts.slice().reverse().forEach(function(item, index){
-      var row = el("li", "", "Attempt " + (attempts.length - index) + " · " + formatNumber(item.score) + "/" + item.total + " · सही " + (item.correct || 0) + " · गलत " + (item.wrong || 0) + " · " + formatDate(item.date));
-      list.appendChild(row);
-    });
+  async function renderStudentHistory() {
+    var host=document.getElementById("student-history");
+    if(!host || !authUser || !supabaseClient)return;
+    host.textContent="Loading your test history...";
+    var result=await supabaseClient.from("student_test_attempts").select("score,total,percent,correct,wrong,unattempted,submitted_at").eq("user_id",authUser.id).eq("test_id",TEST_ID).order("submitted_at",{ascending:true});
+    host.textContent="";
+    if(result.error){host.appendChild(el("p","","History could not load: "+result.error.message));return;}
+    var attempts=result.data||[];
+    host.appendChild(el("h3","","Your previous attempts"));
+    host.appendChild(el("p","","Student: "+student.name+" · Total attempts: "+attempts.length));
+    if(!attempts.length){host.appendChild(el("p","","No previous attempt for this test."));return;}
+    var list=el("ol","student-attempt-list");
+    attempts.forEach(function(item,index){list.appendChild(el("li","","Attempt "+(index+1)+" · "+formatNumber(Number(item.score))+"/"+item.total+" · Correct "+item.correct+" · Wrong "+item.wrong+" · "+formatDate(item.submitted_at)));});
     host.appendChild(list);
-    var latest = attempts[attempts.length - 1];
-    host.appendChild(el("p", "student-latest", "Last result: " + formatNumber(latest.score) + " / " + latest.total + " (" + Math.round(latest.percent) + "%)"));
+    var latest=attempts[attempts.length-1];
+    host.appendChild(el("p","student-latest","Latest result: "+formatNumber(Number(latest.score))+" / "+latest.total+" ("+Math.round(Number(latest.percent))+"%)"));
   }
+
   var LIMIT = (META.minutes || TOTAL) * 60;
   var remaining = LIMIT;
   var timerId = null;
@@ -368,21 +356,30 @@
     resultBox.hidden = false;
     reviewBox.hidden = false;
 
-    var currentStudent = getStudent();
-    var saved = saveScore({
+    var currentStudent = student;
+    var localSaved = saveScore({
       studentId: currentStudent ? currentStudent.id : "",
       studentName: currentStudent ? currentStudent.name : "",
-      testId: TEST_ID,
-      title: TITLE,
-      score: score,
-      total: TOTAL,
-      percent: Math.round(percent * 10) / 10,
-      correct: correct,
-      wrong: wrong,
-      skip: skip,
-      answers: choices,
-      date: new Date().toISOString()
+      testId: TEST_ID, title: TITLE, score: score, total: TOTAL,
+      percent: Math.round(percent * 10) / 10, correct: correct, wrong: wrong,
+      skip: skip, answers: choices, date: new Date().toISOString()
     });
+    saveStatus.textContent = "Saving result to your account...";
+    if (supabaseClient && authUser) {
+      supabaseClient.from("student_test_attempts").insert({
+        user_id: authUser.id, student_name: currentStudent.name,
+        test_id: TEST_ID, test_title: TITLE, score: score, total: TOTAL,
+        percent: Math.round(percent * 100) / 100, correct: correct,
+        wrong: wrong, unattempted: skip, answers: choices
+      }).select("id").single().then(function(result){
+        saveStatus.textContent = result.error
+          ? "Cloud save failed: "+result.error.message+" · Local backup: "+(localSaved?"saved":"failed")
+          : "Result saved to your account. Your previous attempts are preserved.";
+        renderStudentHistory();
+      });
+    } else {
+      saveStatus.textContent = "Not logged in — result was not saved to your account. "+(localSaved?"Local backup saved.":"Local save failed.");
+    }
 
     if (auto) {
       introNote.textContent = "समय समाप्त हो गया — टेस्ट स्वयं जमा हो गया है। नीचे अपना स्कोर और समीक्षा देखें।";
@@ -391,8 +388,6 @@
     saveStatus.textContent = saved
       ? "परिणाम और प्रयास संख्या इस डिवाइस के ब्राउज़र में सहेज दी गई है।"
       : "इस ब्राउज़र में परिणाम सहेजा नहीं जा सका — स्कोर केवल इसी स्क्रीन पर दिख रहा है।";
-    renderStudentHistory();
-
     if (typeof resultBox.scrollIntoView === "function") {
       resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
     }
