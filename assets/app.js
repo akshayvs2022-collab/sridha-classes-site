@@ -10,7 +10,7 @@
   var isLoginPage = lowerPath.slice(-10) === "/login.html";
   var isHomePage = sitePath === "/" || lowerPath.slice(-11) === "/index.html";
   var isCurrentAffairsPage = lowerPath.indexOf("current-affairs") !== -1;
-  var isNotesPage = lowerPath.slice(-10) === "/notes.html";
+  var isNotesPage = lowerPath.slice(-11) === "/notes.html";
   var isContactPage = lowerPath.slice(-13) === "/contact.html";
   var isPublicPage = isLoginPage || isHomePage || isCurrentAffairsPage || isNotesPage || isContactPage;
   var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
