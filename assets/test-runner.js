@@ -141,6 +141,22 @@
       head.appendChild(el("h2", "q-text", item.q));
       block.appendChild(head);
 
+      if (item.match && item.match.left && item.match.right) {
+        var matching = el("div", "matching-pairs");
+        [["सूची-I", item.match.left], ["सूची-II", item.match.right]].forEach(function (group) {
+          var column = el("div", "matching-column");
+          column.appendChild(el("h3", "matching-heading", group[0]));
+          group[1].forEach(function (pair) {
+            var row = el("div", "matching-row");
+            row.appendChild(el("span", "matching-code", pair[0]));
+            row.appendChild(el("span", "matching-label", pair[1]));
+            column.appendChild(row);
+          });
+          matching.appendChild(column);
+        });
+        block.appendChild(matching);
+      }
+
       var opts = el("div", "opts");
       item.options.forEach(function (text, oi) {
         var label = el("label", "opt");
