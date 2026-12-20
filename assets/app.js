@@ -42,6 +42,21 @@
     });
   }
 
+  /* ---------- Site-wide student account link ---------- */
+  if (nav) {
+    var navList = nav.querySelector("ul");
+    if (navList && !nav.querySelector('[data-student-account-link]')) {
+      var accountItem = document.createElement("li");
+      accountItem.setAttribute("data-student-account-link", "");
+      var accountLink = document.createElement("a");
+      accountLink.className = "nav-link nav-account-link";
+      accountLink.href = "login.html";
+      accountLink.textContent = "Student Login";
+      accountItem.appendChild(accountLink);
+      navList.appendChild(accountItem);
+    }
+  }
+
   /* ---------- Sticky header shadow ---------- */
   var header = document.querySelector(".site-header");
   if (header) {
