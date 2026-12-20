@@ -6,7 +6,7 @@
 
   /* ---------- Central SRIDHA student account gate ---------- */
   var sitePath = window.location.pathname;
-  var isLoginPage = sitePath.slice(-10) === "/login.html";
+  var isLoginPage = sitePath.slice(-11) === "/login.html";
   var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
   if (!isLoginPage && !isAuthCallback) {
     var authScript = document.createElement("script");
