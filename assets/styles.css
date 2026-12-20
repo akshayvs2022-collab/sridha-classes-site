@@ -1943,3 +1943,17 @@ body.note-open { overflow: hidden; }
     grid-column: 1 / -1;
   }
 }
+
+
+/* ---- Per-question comments in test solution review ---- */
+.q-explain-wrap{margin:0;background:#faf8f2;border-radius:8px;padding:.5rem .65rem}
+.q-explain-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem}
+.q-explain-head .q-explain{flex:1;min-width:0;padding:0;margin:0;background:transparent}
+.q-comment-toggle,.q-comment-save{flex:none;border:1px solid #0f5132;border-radius:7px;background:#fff;color:#0f5132;padding:.38rem .7rem;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+.q-comment-toggle:hover,.q-comment-save:hover{background:#0f5132;color:#fff}
+.q-comment-panel{margin-top:.7rem;padding-top:.65rem;border-top:1px solid #e5e9df}
+.q-comment-input{display:block;width:100%;min-height:58px;resize:vertical;padding:.6rem .7rem;border:1px solid #cbd5cb;border-radius:7px;background:#fff;color:var(--ink);font:inherit;font-size:.88rem}
+.q-comment-input:focus{outline:2px solid #0f5132;outline-offset:1px}
+.q-comment-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin-top:.45rem}
+.q-comment-status{font-size:.78rem;color:#53645a}
+@media(max-width:560px){.q-explain-head{flex-direction:column}.q-comment-toggle{align-self:flex-end}}
