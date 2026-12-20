@@ -1899,3 +1899,47 @@ body.note-open { overflow: hidden; }
 
 /* course sub-nav links: active state */
 .course-tabs a.is-active{border-color:var(--green);background:var(--green-100);color:var(--green-900)}
+
+
+/* Compact side-by-side layout for subject test cards */
+.subject-section > .test-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .75rem;
+  min-width: 0;
+}
+.subject-section > .test-card > .test-badges,
+.subject-section > .test-card > h3,
+.subject-section > .test-card > .test-desc {
+  grid-column: 1 / -1;
+}
+.subject-section > .test-card > .pattern-box {
+  min-width: 0;
+  margin: 0 !important;
+  padding: .75rem;
+}
+.subject-section > .test-card > .pattern-box h4 {
+  font-size: 1rem;
+  line-height: 1.45;
+  margin: 0 0 .55rem;
+}
+.subject-section > .test-card > .pattern-box .test-meta {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .35rem;
+}
+.subject-section > .test-card > .pattern-box .test-meta > div {
+  padding: .35rem .45rem;
+}
+.subject-section > .test-card > .pattern-box .test-card-actions {
+  margin-top: .25rem;
+  padding-top: .2rem;
+}
+@media (max-width: 640px) {
+  .subject-section > .test-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .subject-section > .test-card > .pattern-box {
+    grid-column: 1 / -1;
+  }
+}
