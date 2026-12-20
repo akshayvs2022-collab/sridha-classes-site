@@ -68,44 +68,52 @@
 
     <section class="section">
       <div class="wrap">
-        <div class="grid grid-2">
-          <article class="test-card">
+        <div class="pattern-box" style="margin-bottom:1.5rem">
+          <h2 style="margin-top:0">अपना विषय चुनें</h2>
+          <p>विषय के अनुसार उपलब्ध अभ्यास टेस्ट खोलें। जिन विषयों के टेस्ट अभी प्रकाशित नहीं हुए हैं, उन्हें स्पष्ट रूप से चिह्नित किया गया है।</p>
+          <label for="subject-search"><strong>विषय खोजें</strong></label>
+          <input id="subject-search" type="search" placeholder="जैसे इतिहास, भूगोल, गणित…" autocomplete="off" style="display:block;width:100%;max-width:32rem;margin-top:.5rem;padding:.8rem;border:1px solid #c9d6ce;border-radius:.5rem;font:inherit">
+          <p id="subject-count" class="subject-progress" aria-live="polite" style="margin-bottom:0">6 विषय</p>
+        </div>
+        <div class="grid grid-2" id="subject-grid">
+          <article class="test-card" data-subject="इतिहास प्राचीन मध्यकालीन आधुनिक उत्तराखंड">
             <div class="test-badges"><span class="tag">उपलब्ध</span></div>
             <h3>इतिहास</h3>
             <p class="test-desc">प्राचीन, मध्यकालीन, आधुनिक भारत और उत्तराखंड का इतिहास</p>
             <p class="test-card-actions"><a class="btn btn-saffron" href="history.html">टेस्ट देखें</a></p>
           </article>
-          <article class="test-card">
-            <div class="test-badges"></div>
+          <article class="test-card" data-subject="भूगोल भारत विश्व उत्तराखंड">
+            <div class="test-badges"><span class="tag">जल्द उपलब्ध</span></div>
             <h3>भूगोल</h3>
             <p class="test-desc">भारत, विश्व और उत्तराखंड का भूगोल</p>
-            <p class="test-card-actions"><span class="subject-progress">टेस्ट जोड़े जा रहे हैं</span></p>
+            <p class="test-card-actions"><span class="subject-progress">अभी कोई प्रकाशित टेस्ट नहीं</span></p>
           </article>
-          <article class="test-card">
-            <div class="test-badges"></div>
+          <article class="test-card" data-subject="भारतीय राजव्यवस्था संविधान संस्थाएं अनुच्छेद संशोधन">
+            <div class="test-badges"><span class="tag">जल्द उपलब्ध</span></div>
             <h3>भारतीय राजव्यवस्था</h3>
             <p class="test-desc">संविधान, संस्थाएँ, अनुच्छेद और संशोधन</p>
-            <p class="test-card-actions"><span class="subject-progress">टेस्ट जोड़े जा रहे हैं</span></p>
+            <p class="test-card-actions"><span class="subject-progress">अभी कोई प्रकाशित टेस्ट नहीं</span></p>
           </article>
-          <article class="test-card">
-            <div class="test-badges"></div>
+          <article class="test-card" data-subject="सामान्य विज्ञान भौतिकी रसायन जीव विज्ञान">
+            <div class="test-badges"><span class="tag">जल्द उपलब्ध</span></div>
             <h3>सामान्य विज्ञान</h3>
             <p class="test-desc">भौतिकी, रसायन और जीव विज्ञान</p>
-            <p class="test-card-actions"><span class="subject-progress">टेस्ट जोड़े जा रहे हैं</span></p>
+            <p class="test-card-actions"><span class="subject-progress">अभी कोई प्रकाशित टेस्ट नहीं</span></p>
           </article>
-          <article class="test-card">
-            <div class="test-badges"></div>
+          <article class="test-card" data-subject="उत्तराखंड सामान्य ज्ञान इतिहास संस्कृति योजनाएं समसामयिकी">
+            <div class="test-badges"><span class="tag">जल्द उपलब्ध</span></div>
             <h3>उत्तराखंड सामान्य ज्ञान</h3>
             <p class="test-desc">राज्य का इतिहास, संस्कृति, योजनाएँ और समसामयिकी</p>
-            <p class="test-card-actions"><span class="subject-progress">टेस्ट जोड़े जा रहे हैं</span></p>
+            <p class="test-card-actions"><span class="subject-progress">अभी कोई प्रकाशित टेस्ट नहीं</span></p>
           </article>
-          <article class="test-card">
-            <div class="test-badges"></div>
+          <article class="test-card" data-subject="गणित तर्कशक्ति CSAT संख्यात्मक तार्किक">
+            <div class="test-badges"><span class="tag">जल्द उपलब्ध</span></div>
             <h3>गणित व तर्कशक्ति</h3>
             <p class="test-desc">CSAT और Group C के लिए संख्यात्मक व तार्किक प्रश्न</p>
-            <p class="test-card-actions"><span class="subject-progress">टेस्ट जोड़े जा रहे हैं</span></p>
+            <p class="test-card-actions"><span class="subject-progress">अभी कोई प्रकाशित टेस्ट नहीं</span></p>
           </article>
         </div>
+        <p id="subject-empty" hidden role="status">इस खोज से कोई विषय नहीं मिला। दूसरा शब्द लिखकर देखें।</p>
         <p style="margin-top:1.6rem"><a class="btn btn-outline" href="../test-series.html">← टेस्ट सीरीज़ होम</a></p>
       </div>
     </section>
@@ -145,5 +153,26 @@
   </footer>
   <script src="../assets/app.js" defer></script>
   <script src="../assets/test.js" defer></script>
+  <script>
+    (function () {
+      "use strict";
+      var search = document.getElementById("subject-search");
+      var cards = Array.prototype.slice.call(document.querySelectorAll("#subject-grid [data-subject]"));
+      var count = document.getElementById("subject-count");
+      var empty = document.getElementById("subject-empty");
+      if (!search) return;
+      search.addEventListener("input", function () {
+        var term = search.value.trim().toLocaleLowerCase("hi");
+        var visible = 0;
+        cards.forEach(function (card) {
+          var match = !term || (card.getAttribute("data-subject") + " " + card.textContent).toLocaleLowerCase("hi").indexOf(term) !== -1;
+          card.hidden = !match;
+          if (match) visible += 1;
+        });
+        count.textContent = visible + " / " + cards.length + " विषय दिख रहे हैं";
+        empty.hidden = visible !== 0;
+      });
+    })();
+  </script>
 </body>
 </html>
