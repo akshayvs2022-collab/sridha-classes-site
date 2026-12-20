@@ -97,7 +97,7 @@
   }
 
   var META = window.SRIDHA_TEST_META || {};
-  var TEST = window.SRIDHA_HISTORY_ANCIENT_1 || [];
+  var TEST = (META.dataKey && window[META.dataKey]) || window.SRIDHA_HISTORY_ANCIENT_1 || [];
   var TEST_ID = META.id || "history-ancient-1";
   var TITLE = META.title || "प्राचीन भारत टेस्ट 1";
 
