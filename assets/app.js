@@ -8,9 +8,10 @@
   var sitePath = window.location.pathname;
   var isLoginPage = sitePath.slice(-11) === "/login.html";
   var isHomePage = sitePath === "/" || sitePath.slice(-11) === "/index.html";
+  var isCurrentAffairsPage = sitePath.toLowerCase().indexOf("current-affairs") !== -1;
   var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
-  // The public landing page must remain accessible without an account.
-  if (!isLoginPage && !isHomePage && !isAuthCallback) {
+  // Homepage and all current-affairs archive/digest pages are public.
+  if (!isLoginPage && !isHomePage && !isCurrentAffairsPage && !isAuthCallback) {
     var authScript = document.createElement("script");
     authScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
     authScript.onload = function () {
