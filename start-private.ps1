@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 # and the site's shared stylesheet; otherwise Python would show a directory list.
 function Test-SridhaSiteRoot([string]$Path) {
   return (Test-Path -LiteralPath (Join-Path $Path "index.html") -PathType Leaf) -and
-         (Test-Path -LiteralPath (Join-Path $Path "assets\\styles.css") -PathType Leaf)
+         (Test-Path -LiteralPath (Join-Path $Path "assets\styles.css") -PathType Leaf)
 }
 
 $candidates = [System.Collections.Generic.List[string]]::new()
