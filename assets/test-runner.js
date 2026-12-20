@@ -9,6 +9,8 @@
   "use strict";
 
   var STORAGE_KEY = "sridha_test_scores";
+  var STUDENT_KEY = "sridha_anonymous_student";
+  if (!document.getElementById("student-gate-styles")) { var style = document.createElement("style"); style.id="student-gate-styles"; style.textContent="\n  .student-gate{margin:0 0 1.5rem;padding:1.25rem;border:1px solid #d9e4dc;border-radius:14px;background:#f7fbf8}\n  .student-gate h2{margin:0 0 .4rem}.student-gate p{margin:.35rem 0 .8rem}\n  .student-gate label{display:block;font-weight:600;margin:.6rem 0 .3rem}\n  .student-gate input{display:block;width:100%;max-width:420px;padding:.8rem;border:1px solid #aab9ae;border-radius:8px;font:inherit;margin-bottom:.8rem}\n  .student-gate-note{font-size:.88rem;color:#53645a}\n  .student-attempt-list{padding-left:1.4rem}.student-attempt-list li{margin:.35rem 0}\n  .student-latest{font-weight:700}\n"; document.head.appendChild(style); }
   var LETTERS = ["A", "B", "C", "D"];
 
   function el(tag, className, text) {
@@ -33,7 +35,6 @@
     try {
       var list = readScores();
       list.push(record);
-      if (list.length > 200) list = list.slice(list.length - 200);
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
       return true;
     } catch (err) {
@@ -115,6 +116,78 @@
   var introNote = document.getElementById("intro-note");
 
   var TOTAL = TEST.length;
+  var student = null;
+
+  function getStudent() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(STUDENT_KEY) || "null");
+      if (saved && saved.id && saved.name) return saved;
+    } catch (err) {}
+    return null;
+  }
+
+  function ensureStudent(name) {
+    var current = getStudent();
+    var id = current && current.id;
+    if (!id) {
+      id = (window.crypto && window.crypto.randomUUID)
+        ? window.crypto.randomUUID()
+        : "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    }
+    student = { id: id, name: name.trim() };
+    window.localStorage.setItem(STUDENT_KEY, JSON.stringify(student));
+    return student;
+  }
+
+  function renderStudentGate() {
+    var wrap = document.querySelector(".section .wrap");
+    if (!wrap) return;
+    var gate = el("section", "student-gate");
+    gate.id = "student-gate";
+    gate.innerHTML = '<h2>विद्यार्थी विवरण</h2><p>अपना नाम दर्ज करें। लॉगिन या पासवर्ड की आवश्यकता नहीं है।</p><label for="student-name">विद्यार्थी का नाम</label><input id="student-name" type="text" maxlength="80" autocomplete="name" placeholder="अपना नाम लिखें" required><button class="btn btn-primary" id="student-start" type="button">Start Test</button><p class="student-gate-note">आपके प्रयास इसी ब्राउज़र और डिवाइस पर सुरक्षित रहेंगे।</p><div id="student-history"></div>';
+    var bar = document.getElementById("test-bar");
+    wrap.insertBefore(gate, bar);
+    var nameInput = gate.querySelector("#student-name");
+    var old = getStudent();
+    if (old) nameInput.value = old.name;
+    var protectedNodes = [bar, document.getElementById("intro-note"), form, resultBox, reviewBox];
+    protectedNodes.forEach(function(node){ if(node) node.hidden = true; });
+    gate.querySelector("#student-start").addEventListener("click", function(){
+      var name = nameInput.value.trim();
+      if (!name) { nameInput.focus(); nameInput.setCustomValidity("कृपया अपना नाम लिखें।"); nameInput.reportValidity(); return; }
+      nameInput.setCustomValidity("");
+      ensureStudent(name);
+      protectedNodes.forEach(function(node){ if(node) node.hidden = false; });
+      gate.hidden = true;
+      renderStudentHistory();
+      startTimer();
+    });
+    renderStudentHistory();
+  }
+
+  function renderStudentHistory() {
+    var host = document.getElementById("student-history");
+    if (!host) return;
+    var current = getStudent();
+    if (!current) { host.textContent = ""; return; }
+    var attempts = readScores().filter(function(item){ return item && item.studentId === current.id && item.testId === TEST_ID; });
+    var heading = el("h3", "", "आपकी पिछली कोशिशें");
+    host.textContent = "";
+    host.appendChild(heading);
+    host.appendChild(el("p", "", "विद्यार्थी: " + current.name + " · कुल प्रयास: " + attempts.length));
+    if (!attempts.length) {
+      host.appendChild(el("p", "", "इस टेस्ट का अभी कोई पुराना परिणाम नहीं है।"));
+      return;
+    }
+    var list = el("ol", "student-attempt-list");
+    attempts.slice().reverse().forEach(function(item, index){
+      var row = el("li", "", "Attempt " + (attempts.length - index) + " · " + formatNumber(item.score) + "/" + item.total + " · सही " + (item.correct || 0) + " · गलत " + (item.wrong || 0) + " · " + formatDate(item.date));
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+    var latest = attempts[attempts.length - 1];
+    host.appendChild(el("p", "student-latest", "Last result: " + formatNumber(latest.score) + " / " + latest.total + " (" + Math.round(latest.percent) + "%)"));
+  }
   var LIMIT = (META.minutes || TOTAL) * 60;
   var remaining = LIMIT;
   var timerId = null;
@@ -295,12 +368,19 @@
     resultBox.hidden = false;
     reviewBox.hidden = false;
 
+    var currentStudent = getStudent();
     var saved = saveScore({
+      studentId: currentStudent ? currentStudent.id : "",
+      studentName: currentStudent ? currentStudent.name : "",
       testId: TEST_ID,
       title: TITLE,
       score: score,
       total: TOTAL,
       percent: Math.round(percent * 10) / 10,
+      correct: correct,
+      wrong: wrong,
+      skip: skip,
+      answers: choices,
       date: new Date().toISOString()
     });
 
@@ -309,8 +389,9 @@
       introNote.classList.add("note-green");
     }
     saveStatus.textContent = saved
-      ? "स्कोर इस ब्राउज़र में सहेज लिया गया है।"
-      : "इस ब्राउज़र में स्कोर सहेजा नहीं जा सका (स्टोरेज बंद है) — स्कोर केवल इसी स्क्रीन पर दिख रहा है।";
+      ? "परिणाम और प्रयास संख्या इस डिवाइस के ब्राउज़र में सहेज दी गई है।"
+      : "इस ब्राउज़र में परिणाम सहेजा नहीं जा सका — स्कोर केवल इसी स्क्रीन पर दिख रहा है।";
+    renderStudentHistory();
 
     if (typeof resultBox.scrollIntoView === "function") {
       resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -351,7 +432,7 @@
 
   buildPaper();
   updateProgress();
-  startTimer();
+  renderStudentGate();
 
   form.addEventListener("change", function (event) {
     if (!event.target || event.target.type !== "radio") return;
