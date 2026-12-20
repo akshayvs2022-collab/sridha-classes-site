@@ -9,9 +9,11 @@
   var isLoginPage = sitePath.slice(-11) === "/login.html";
   var isHomePage = sitePath === "/" || sitePath.slice(-11) === "/index.html";
   var isCurrentAffairsPage = sitePath.toLowerCase().indexOf("current-affairs") !== -1;
+  var isNotesPage = sitePath.toLowerCase().slice(-10) === "/notes.html";
   var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
-  // Homepage and all current-affairs archive/digest pages are public.
-  if (!isLoginPage && !isHomePage && !isCurrentAffairsPage && !isAuthCallback) {
+  // Homepage, shared study notes, and current-affairs archive/digest pages are public.
+  // Personal notes (my-notes.html) and other student pages remain behind login.
+  if (!isLoginPage && !isHomePage && !isCurrentAffairsPage && !isNotesPage && !isAuthCallback) {
     var authScript = document.createElement("script");
     authScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
     authScript.onload = function () {
