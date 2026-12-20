@@ -116,60 +116,7 @@
   var introNote = document.getElementById("intro-note");
 
   var TOTAL = TEST.length;
-  var student = null;
-
-  var supabaseClient = window.supabase && window.supabase.createClient
-    ? window.supabase.createClient("https://hqeihrfdcaxwctdnlpev.supabase.co", "sb_publishable_hnvzmexAYZWvkVXAsPWgfg_5oSBYcFR")
-    : null;
-  var authUser = null;
-
-  function renderStudentGate() {
-    var protectedNodes = [
-      document.getElementById("test-bar"),
-      document.getElementById("intro-note"),
-      form,
-      resultBox,
-      reviewBox
-    ];
-    protectedNodes.forEach(function(node){ if(node) node.hidden = true; });
-    if (!supabaseClient) {
-      window.location.replace("../login.html?returnTo=" + encodeURIComponent(window.location.pathname + window.location.search));
-      return;
-    }
-    supabaseClient.auth.getSession().then(function(result){
-      if (result.error || !result.data.session) {
-        window.location.replace("../login.html?returnTo=" + encodeURIComponent(window.location.pathname + window.location.search));
-        return;
-      }
-      var user = result.data.session.user;
-      authUser = user;
-      student = {
-        id: user.id,
-        name: (user.user_metadata && user.user_metadata.full_name) || user.email
-      };
-      protectedNodes.forEach(function(node){ if(node) node.hidden = false; });
-      renderStudentHistory();
-      startTimer();
-    });
-  }
-
-  async function renderStudentHistory() {
-    var host=document.getElementById("student-history");
-    if(!host || !authUser || !supabaseClient)return;
-    host.textContent="Loading your test history...";
-    var result=await supabaseClient.from("student_test_attempts").select("score,total,percent,correct,wrong,unattempted,submitted_at").eq("user_id",authUser.id).eq("test_id",TEST_ID).order("submitted_at",{ascending:true});
-    host.textContent="";
-    if(result.error){host.appendChild(el("p","","History could not load: "+result.error.message));return;}
-    var attempts=result.data||[];
-    host.appendChild(el("h3","","Your previous attempts"));
-    host.appendChild(el("p","","Student: "+student.name+" · Total attempts: "+attempts.length));
-    if(!attempts.length){host.appendChild(el("p","","No previous attempt for this test."));return;}
-    var list=el("ol","student-attempt-list");
-    attempts.forEach(function(item,index){list.appendChild(el("li","","Attempt "+(index+1)+" · "+formatNumber(Number(item.score))+"/"+item.total+" · Correct "+item.correct+" · Wrong "+item.wrong+" · "+formatDate(item.submitted_at)));});
-    host.appendChild(list);
-    var latest=attempts[attempts.length-1];
-    host.appendChild(el("p","student-latest","Latest result: "+formatNumber(Number(latest.score))+" / "+latest.total+" ("+Math.round(Number(latest.percent))+"%)"));
-  }
+  var student = { id: "anonymous", name: "अतिथि विद्यार्थी" };
 
   var LIMIT = (META.minutes || TOTAL) * 60;
   var remaining = LIMIT;
@@ -359,29 +306,13 @@
       percent: Math.round(percent * 10) / 10, correct: correct, wrong: wrong,
       skip: skip, answers: choices, date: new Date().toISOString()
     });
-    saveStatus.textContent = "Saving result to your account...";
-    if (supabaseClient && authUser) {
-      supabaseClient.from("student_test_attempts").insert({
-        user_id: authUser.id, student_name: currentStudent.name,
-        test_id: TEST_ID, test_title: TITLE, score: score, total: TOTAL,
-        percent: Math.round(percent * 100) / 100, correct: correct,
-        wrong: wrong, unattempted: skip, answers: choices
-      }).select("id").single().then(function(result){
-        saveStatus.textContent = result.error
-          ? "Cloud save failed: "+result.error.message+" · Local backup: "+(localSaved?"saved":"failed")
-          : "Result saved to your account. Your previous attempts are preserved.";
-        renderStudentHistory();
-      });
-    } else {
-      saveStatus.textContent = "Not logged in — result was not saved to your account. "+(localSaved?"Local backup saved.":"Local save failed.");
-    }
+    saveStatus.textContent = localSaved
+      ? "परिणाम इसी ब्राउज़र में सुरक्षित कर दिया गया है।"
+      : "परिणाम सहेजा नहीं जा सका — कृपया दोबारा प्रयास करें।";
 
     if (auto) {
       introNote.textContent = "समय समाप्त हो गया — टेस्ट स्वयं जमा हो गया है। नीचे अपना स्कोर और समीक्षा देखें।";
       introNote.classList.add("note-green");
-    }
-    if (!localSaved && !(supabaseClient && authUser)) {
-      saveStatus.textContent = "परिणाम सहेजा नहीं जा सका — कृपया दोबारा प्रयास करें।";
     }
     if (typeof resultBox.scrollIntoView === "function") {
       resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -422,7 +353,7 @@
 
   buildPaper();
   updateProgress();
-  renderStudentGate();
+  startTimer();
 
   form.addEventListener("change", function (event) {
     if (!event.target || event.target.type !== "radio") return;
