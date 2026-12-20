@@ -124,37 +124,32 @@
   var authUser = null;
 
   function renderStudentGate() {
-    var wrap = document.querySelector(".section .wrap");
-    if (!wrap) return;
-    var gate = el("section", "student-gate");
-    gate.id = "student-gate";
-    gate.innerHTML = '<h2>Student Login / Register</h2><p>Free email + password login. No mobile OTP.</p><label for="student-name">Student Name</label><input id="student-name" type="text" maxlength="80" autocomplete="name" placeholder="Your full name"><label for="student-email">Email</label><input id="student-email" type="email" autocomplete="email" placeholder="you@example.com"><label for="student-password">Password</label><input id="student-password" type="password" minlength="8" autocomplete="current-password" placeholder="At least 8 characters"><div class="student-auth-actions"><button class="btn btn-primary" id="student-login" type="button">Login</button><button class="btn btn-outline" id="student-register" type="button">Create Free Account</button></div><p id="student-auth-status" role="status"></p><div id="student-history"></div>';
-    var bar = document.getElementById("test-bar");
-    wrap.insertBefore(gate, bar);
-    var protectedNodes = [bar, document.getElementById("intro-note"), form, resultBox, reviewBox];
+    var protectedNodes = [
+      document.getElementById("test-bar"),
+      document.getElementById("intro-note"),
+      form,
+      resultBox,
+      reviewBox
+    ];
     protectedNodes.forEach(function(node){ if(node) node.hidden = true; });
-    var nameInput=gate.querySelector("#student-name"), emailInput=gate.querySelector("#student-email"), passInput=gate.querySelector("#student-password"), status=gate.querySelector("#student-auth-status");
-    function validate(){ if(!supabaseClient){status.textContent="Authentication service did not load. Refresh and try again.";return false;} if(!emailInput.value.trim() || passInput.value.length<8){status.textContent="Enter a valid email and a password of at least 8 characters.";return false;} return true; }
-    function enter(user){
-      authUser=user; student={id:user.id,name:(user.user_metadata&&user.user_metadata.full_name)||nameInput.value.trim()||user.email};
-      protectedNodes.forEach(function(node){if(node)node.hidden=false;}); gate.hidden=true;
-      renderStudentHistory(); startTimer();
+    if (!supabaseClient) {
+      window.location.replace("../login.html?returnTo=" + encodeURIComponent(window.location.pathname + window.location.search));
+      return;
     }
-    gate.querySelector("#student-login").addEventListener("click",async function(){
-      if(!validate())return; status.textContent="Signing in...";
-      var result=await supabaseClient.auth.signInWithPassword({email:emailInput.value.trim(),password:passInput.value});
-      if(result.error){status.textContent=result.error.message;return;} enter(result.data.user);
-    });
-    gate.querySelector("#student-register").addEventListener("click",async function(){
-      if(!validate())return; if(!nameInput.value.trim()){status.textContent="Enter your name to register.";nameInput.focus();return;}
-      status.textContent="Creating account...";
-      var result=await supabaseClient.auth.signUp({email:emailInput.value.trim(),password:passInput.value,options:{data:{full_name:nameInput.value.trim()},emailRedirectTo:window.location.href}});
-      if(result.error){status.textContent=result.error.message;return;}
-      if(result.data.session && result.data.user){enter(result.data.user);}
-      else {status.textContent="Account created. Check your email and confirm it, then return here and Login.";}
-    });
     supabaseClient.auth.getSession().then(function(result){
-      if(result.data.session) enter(result.data.session.user);
+      if (result.error || !result.data.session) {
+        window.location.replace("../login.html?returnTo=" + encodeURIComponent(window.location.pathname + window.location.search));
+        return;
+      }
+      var user = result.data.session.user;
+      authUser = user;
+      student = {
+        id: user.id,
+        name: (user.user_metadata && user.user_metadata.full_name) || user.email
+      };
+      protectedNodes.forEach(function(node){ if(node) node.hidden = false; });
+      renderStudentHistory();
+      startTimer();
     });
   }
 
