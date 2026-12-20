@@ -385,9 +385,9 @@
       introNote.textContent = "समय समाप्त हो गया — टेस्ट स्वयं जमा हो गया है। नीचे अपना स्कोर और समीक्षा देखें।";
       introNote.classList.add("note-green");
     }
-    saveStatus.textContent = saved
-      ? "परिणाम और प्रयास संख्या इस डिवाइस के ब्राउज़र में सहेज दी गई है।"
-      : "इस ब्राउज़र में परिणाम सहेजा नहीं जा सका — स्कोर केवल इसी स्क्रीन पर दिख रहा है।";
+    if (!localSaved && !(supabaseClient && authUser)) {
+      saveStatus.textContent = "परिणाम सहेजा नहीं जा सका — कृपया दोबारा प्रयास करें।";
+    }
     if (typeof resultBox.scrollIntoView === "function") {
       resultBox.scrollIntoView({ behavior: "smooth", block: "start" });
     }
