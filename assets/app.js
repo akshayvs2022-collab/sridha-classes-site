@@ -4,6 +4,29 @@
 (function () {
   "use strict";
 
+  /* ---------- Central SRIDHA student account gate ---------- */
+  var sitePath = window.location.pathname;
+  var isLoginPage = /\\/login\\.html$/.test(sitePath);
+  var isAuthCallback = window.location.hash.indexOf("access_token=") !== -1;
+  if (!isLoginPage && !isAuthCallback) {
+    var authScript = document.createElement("script");
+    authScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    authScript.onload = function () {
+      if (!window.supabase || !window.supabase.createClient) return;
+      var accountClient = window.supabase.createClient(
+        "https://hqeihrfdcaxwctdnlpev.supabase.co",
+        "sb_publishable_hnvzmexAYZWvkVXAsPWgfg_5oSBYcFR"
+      );
+      accountClient.auth.getSession().then(function (result) {
+        if (result.error || !result.data.session) {
+          var returnTo = window.location.pathname + window.location.search + window.location.hash;
+          window.location.replace(new URL("login.html?returnTo=" + encodeURIComponent(returnTo), document.querySelector('script[src*="assets/app.js"]').src).href);
+        }
+      });
+    };
+    document.head.appendChild(authScript);
+  }
+
   /* ---------- Mobile navigation ---------- */
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.getElementById("site-nav");
