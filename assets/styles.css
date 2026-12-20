@@ -1976,3 +1976,11 @@ body.note-open { overflow: hidden; }
 .series-accordion[open] .series-accordion-icon{transform:rotate(225deg);margin-top:.45rem}
 .series-accordion>article.test-card{border:0;border-radius:0;box-shadow:none;padding:0 1.35rem 1.35rem;margin:0}
 @media(max-width:560px){.series-accordion-button{padding:1rem;font-size:1rem}.series-accordion>article.test-card{padding:0 .85rem 1rem}}
+
+
+/* UKPSC Lower: responsive two-column subject series layout */
+.ukpsc-series-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;align-items:start}
+.ukpsc-series-grid>.subject-section{min-width:0;margin:0}
+.ukpsc-series-grid>.subject-section h2{margin:0 0 .85rem;font-size:1.35rem;line-height:1.35}
+.ukpsc-series-grid>.subject-section>a.series-accordion-button{min-height:94px;box-sizing:border-box}
+@media(max-width:700px){.ukpsc-series-grid{grid-template-columns:1fr}}
