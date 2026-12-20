@@ -1,4 +1,4 @@
-/* 65 questions transcribed from the user's scans. Answer indices verified against the separately supplied clear answer-key strips; selected OCR spellings corrected by visual review. */
+/* 65 questions transcribed from user scans; answer key checked against the clear answer-key strips. */
 window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
   {
     "id": 1,
@@ -424,9 +424,9 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
     "id": 36,
     "q": "कौंचुला खर्क (चमोली) में कस्तूरी मृग प्रजनन व संरक्षण केंद्र की स्थापना किस वर्ष हुई?",
     "options": [
-      "1902 ई.",
-      "1963 ई.",
-      "1964 ई.",
+      "1982 ई.",
+      "1983 ई.",
+      "1984 ई.",
       "1988 ई."
     ],
     "answer": 0,
@@ -437,7 +437,7 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
     "q": "महरूड़ी कस्तूरी मृग अनुसंधान की स्थापना किस वर्ष की गयी?",
     "options": [
       "1971",
-      "1975",
+      "1976",
       "1975",
       "1974"
     ],
