@@ -1963,3 +1963,16 @@ body.note-open { overflow: hidden; }
 .scaler-subject-grid>.subject-section{min-width:0;margin:0}
 .scaler-subject-grid .test-card{height:100%;box-sizing:border-box}
 @media(max-width:700px){.scaler-subject-grid{grid-template-columns:1fr}}
+
+
+/* UKPSC Lower subject-series accordion */
+.series-accordion{border:1px solid var(--line,#d9dfd8);border-top:5px solid #14583e;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 5px 18px rgba(20,40,30,.06)}
+.series-accordion-button{display:flex;align-items:center;gap:1rem;list-style:none;cursor:pointer;padding:1.15rem 1.35rem;font-weight:800;color:#124b36;font-size:1.15rem}
+.series-accordion-button::-webkit-details-marker{display:none}
+.series-accordion-button::marker{content:""}
+.series-accordion-title{flex:1}
+.series-accordion-meta{font-size:.82rem;color:#8b5a16;background:#fff2dc;border:1px solid #f0d8ad;border-radius:999px;padding:.3rem .7rem;white-space:nowrap}
+.series-accordion-icon{width:11px;height:11px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s ease;margin:0 .25rem .35rem}
+.series-accordion[open] .series-accordion-icon{transform:rotate(225deg);margin-top:.45rem}
+.series-accordion>article.test-card{border:0;border-radius:0;box-shadow:none;padding:0 1.35rem 1.35rem;margin:0}
+@media(max-width:560px){.series-accordion-button{padding:1rem;font-size:1rem}.series-accordion>article.test-card{padding:0 .85rem 1rem}}
