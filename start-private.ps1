@@ -50,12 +50,15 @@ if (-not $tailscale) {
   exit 1
 }
 
-$ipOutput = & $tailscale.Source ip -4 2>$null
-$ip = ($ipOutput | Select-Object -First 1).Trim()
-if ($LASTEXITCODE -ne 0 -or $ip -notmatch '^100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.(?:[0-9]{1,3})\.(?:[0-9]{1,3})$') {
-  Write-Host "Tailscale is installed but not connected. Open Tailscale and sign in first." -ForegroundColor Yellow
+# Use the Tailscale IPv4 address confirmed for this laptop.
+$configuredIp = "100.106.158.87"
+$ipOutput = @(& $tailscale.Source ip -4 2>$null)
+if ($LASTEXITCODE -ne 0 -or $ipOutput -notcontains $configuredIp) {
+  Write-Host "Expected Tailscale address $configuredIp was not found on this device." -ForegroundColor Yellow
+  Write-Host "Check that Tailscale is connected and that this device still has this IPv4 address." -ForegroundColor Yellow
   exit 1
 }
+$ip = $configuredIp
 
 $python = Get-Command "py.exe" -ErrorAction SilentlyContinue
 if ($python) {
