@@ -1,4 +1,4 @@
-/* Transcribed from contrast-enhanced user-provided scans. Answers follow printed key. */
+/* 65 questions transcribed from the user's scans. Answer indices verified against the separately supplied clear answer-key strips. */
 window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
   {
     "id": 1,
@@ -357,7 +357,7 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
       "1, 2, 4, 3",
       "2, 4, 3, 1"
     ],
-    "answer": 2,
+    "answer": 1,
     "explanation": "मिलान: राज्य खेल–फुटबॉल, राज्य वाद्य–ढोल, राज्य तितली–बुली बैंडेड पीकॉक, राज्य पक्षी–मोनाल।"
   },
   {
