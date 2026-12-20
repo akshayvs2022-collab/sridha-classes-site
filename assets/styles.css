@@ -1984,3 +1984,14 @@ body.note-open { overflow: hidden; }
 .ukpsc-series-grid>.subject-section h2{margin:0 0 .85rem;font-size:1.35rem;line-height:1.35}
 .ukpsc-series-grid>.subject-section>a.series-accordion-button{min-height:94px;box-sizing:border-box}
 @media(max-width:700px){.ukpsc-series-grid{grid-template-columns:1fr}}
+
+
+/* Side-by-side matching lists in question paper */
+.matching-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;margin:.75rem 0 1rem;padding:.8rem;border:1px solid #dce4dc;border-radius:10px;background:#fbfcfa}
+.matching-column{min-width:0}
+.matching-heading{margin:0 0 .45rem;padding:.35rem .5rem;border-bottom:2px solid #14583e;color:#14583e;font-size:.95rem;font-weight:800}
+.matching-row{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.4rem;align-items:start;padding:.32rem .35rem;border-bottom:1px solid #e8ece7}
+.matching-row:last-child{border-bottom:0}
+.matching-code{font-weight:800;color:#14583e}
+.matching-label{min-width:0;overflow-wrap:anywhere;line-height:1.5}
+@media(max-width:520px){.matching-pairs{gap:.45rem;padding:.5rem}.matching-row{grid-template-columns:1.45rem minmax(0,1fr);gap:.25rem;padding:.3rem .15rem}.matching-heading{font-size:.85rem}.matching-label{font-size:.84rem}}
