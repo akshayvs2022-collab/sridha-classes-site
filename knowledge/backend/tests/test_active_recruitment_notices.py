@@ -45,6 +45,16 @@ class ActiveRecruitmentNoticeTests(unittest.TestCase):
         self.assertIn("1,694 से संशोधित होकर 1,684", self.page)
         self.assertIn("202612161817547785.pdf", self.page)
 
+    def test_latest_document_scrutiny_notice_links_to_official_pdf(self):
+        self.assertIn("17 दिसंबर 2026 — अभिलेख सन्निरीक्षा", self.page)
+        self.assertIn("कनिष्ठ कैमरामैन", self.page)
+        self.assertIn("पर्यटक अधिकारी", self.page)
+        self.assertIn(
+            "https://cdnbbsr.s3waas.gov.in/s34ffd0e19d2069412274bd3025b0e176c/uploads/2026/12/202612171372033686.pdf",
+            self.page,
+        )
+        self.assertIn("पदवार तिथि, समय, स्थान और आवश्यक दस्तावेज़", self.page)
+
     def test_notice_warns_candidates_to_read_full_advertisement(self):
         self.assertIn("पूरा विज्ञापन पढ़ें", self.page)
         self.assertIn("पात्रता या परीक्षा-पैटर्न का विकल्प नहीं", self.page)
