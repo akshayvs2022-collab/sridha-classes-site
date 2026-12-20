@@ -50,7 +50,8 @@
       accountItem.setAttribute("data-student-account-link", "");
       var accountLink = document.createElement("a");
       accountLink.className = "nav-link nav-account-link";
-      accountLink.href = "login.html";
+      var sharedScript = document.querySelector('script[src*="assets/app.js"]');
+      accountLink.href = sharedScript ? new URL("../login.html", sharedScript.src).href : "login.html";
       accountLink.textContent = "Student Login";
       accountItem.appendChild(accountLink);
       navList.appendChild(accountItem);
