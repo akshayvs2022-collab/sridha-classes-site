@@ -1,8 +1,8 @@
-/* 65 questions transcribed from user scans; matching lists use side-by-side layout. */
+/* 65 questions transcribed from user scans; all matching questions render paired lists side by side. */
 window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
   {
     "id": 1,
-    "q": "उत्तराखण्ड के प्रतीक चिह्नों के युग्म सुमेलित करें: (A) राज्य पुष्प (B) राज्य पक्षी (C) राज्य पशु (D) राज्य वृक्ष; 1 बुरांस 2 कस्तूरी मृग 3 मोनाल 4 ब्रह्म कमल",
+    "q": "उत्तराखण्ड के प्रतीक चिह्नों के युग्म सुमेलित करें।",
     "options": [
       "4,3,2,1",
       "4,2,3,1",
@@ -10,7 +10,45 @@ window.SRIDHA_UTTARAKHAND_GENERAL_1 = [
       "2,1,3,4"
     ],
     "answer": 0,
-    "explanation": "उत्तर स्कैन की दाईं ओर दी गई उत्तर-कुंजी के अनुसार है।"
+    "explanation": "उत्तर स्कैन की दाईं ओर दी गई उत्तर-कुंजी के अनुसार है।",
+    "match": {
+      "left": [
+        [
+          "A",
+          "राज्य पुष्प"
+        ],
+        [
+          "B",
+          "राज्य पक्षी"
+        ],
+        [
+          "C",
+          "राज्य पशु"
+        ],
+        [
+          "D",
+          "राज्य वृक्ष"
+        ]
+      ],
+      "right": [
+        [
+          "1",
+          "बुरांस"
+        ],
+        [
+          "2",
+          "कस्तूरी मृग"
+        ],
+        [
+          "3",
+          "मोनाल"
+        ],
+        [
+          "4",
+          "ब्रह्म कमल"
+        ]
+      ]
+    }
   },
   {
     "id": 2,
