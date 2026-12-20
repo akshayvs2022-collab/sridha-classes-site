@@ -33,11 +33,17 @@ class ActiveRecruitmentNoticeTests(unittest.TestCase):
         )
         self.assertIn("https://ukssscrecruitment.in/PDF_Documents/Adv_84.pdf", self.page)
 
-    def test_advertisement_84_deadline_conflict_is_not_hidden(self):
-        self.assertIn("25 दिसंबर 2026", self.page)
-        self.assertIn("30 दिसंबर 2026", self.page)
-        self.assertIn("तिथि में विसंगति", self.page)
-        self.assertIn("सुरक्षित अंतिम तिथि", self.page)
+    def test_advertisement_84_corrigendum_supersedes_original_deadline(self):
+        self.assertIn("8 दिसंबर – 30 दिसंबर 2026", self.page)
+        self.assertIn("31 दिसंबर 2026 – 2 जनवरी 2027", self.page)
+        self.assertIn("20261204656404950.pdf", self.page)
+        self.assertNotIn("सुरक्षित अंतिम तिथि", self.page)
+        self.assertNotIn("तिथि में विसंगति", self.page)
+
+    def test_advertisement_84_secretariat_guard_vacancies_are_revised(self):
+        self.assertIn("54 पद घटाकर 44", self.page)
+        self.assertIn("1,694 से संशोधित होकर 1,684", self.page)
+        self.assertIn("202612161817547785.pdf", self.page)
 
     def test_notice_warns_candidates_to_read_full_advertisement(self):
         self.assertIn("पूरा विज्ञापन पढ़ें", self.page)
