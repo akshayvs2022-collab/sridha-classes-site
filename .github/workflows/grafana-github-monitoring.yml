@@ -8,9 +8,9 @@ on:
       - Supabase migration guard
     types: [completed]
 
-permissions:
-  actions: read
-  contents: read
+# This workflow consumes only the workflow_run event payload and external
+# Grafana/Supabase secrets; it does not require repository API permissions.
+permissions: {}
 
 jobs:
   publish-run-event:
@@ -54,7 +54,14 @@ jobs:
           fi
 
           updated_ns="$(date -u -d "$UPDATED_AT" +%s%N)"
-          duration_seconds="$(( $(date -u -d "$UPDATED_AT" +%s) - $(date -u -d "$RUN_STARTED_AT" +%s) ))"
+          duration_seconds="0"
+          if [[ -n "${RUN_STARTED_AT:-}" ]]; then
+            started_epoch="$(date -u -d "$RUN_STARTED_AT" +%s)"
+            updated_epoch="$(date -u -d "$UPDATED_AT" +%s)"
+            if (( updated_epoch >= started_epoch )); then
+              duration_seconds="$((updated_epoch - started_epoch))"
+            fi
+          fi
           line="$(jq -cn \
             --arg workflow "$WORKFLOW_NAME" \
             --arg conclusion "$CONCLUSION" \
@@ -106,7 +113,7 @@ jobs:
           response="$(curl --fail --silent --show-error \
             --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
             --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
-            "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at,process_started_at,current_task_id,current_job_id,details&order=last_seen_at.desc&limit=100")"
+            "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at&order=last_seen_at.desc&limit=100")"
           timestamp="$(date -u +%s%N)"
           jq -c --arg ts "$timestamp" '
             if length == 0 then
@@ -159,14 +166,23 @@ jobs:
           set -euo pipefail
           base_url="${GRAFANA_LOKI_URL%/}"
           if [[ "$base_url" == */loki/api/v1/push ]]; then push_url="$base_url"; else push_url="$base_url/loki/api/v1/push"; fi
-          response="$(curl --fail --silent --show-error --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" "$SUPABASE_URL/rest/v1/worker_heartbeats?select=worker_type,team_name,status,last_seen_at,current_task_id,current_job_id&status=eq.busy&order=last_seen_at.desc&limit=100")"
+          cutoff="$(date -u -d '15 minutes ago' +%Y-%m-%dT%H:%M:%SZ)"
+          response="$(curl --fail --silent --show-error \
+            --get \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --data-urlencode "select=worker_type,team_name,status,last_seen_at" \
+            --data-urlencode "status=eq.busy" \
+            --data-urlencode "last_seen_at=lt.$cutoff" \
+            --data-urlencode "order=last_seen_at.desc" \
+            --data-urlencode "limit=100" \
+            "$SUPABASE_URL/rest/v1/worker_heartbeats")"
           ts="$(date -u +%s%N)"
           jq -n --arg ts "$ts" --argjson rows "$response" '
-            ($rows | map(select((now - (.last_seen_at | fromdateiso8601)) > 900))) as $stale
-            | if ($stale | length) == 0 then empty
-              else
-                {streams:[{stream:{job:"sridha-alerts",severity:"warning",alert_name:"stale-worker-heartbeat"},values:[[$ts, ({event:"stale_worker_heartbeat",severity:"warning",threshold_seconds:900,workers:$stale} | tojson)]]}]}
-              end
+            if ($rows | length) == 0 then empty
+            else
+              {streams:[{stream:{job:"sridha-alerts",severity:"warning",alert_name:"stale-worker-heartbeat"},values:[[$ts, ({event:"stale_worker_heartbeat",severity:"warning",threshold_seconds:900,workers:$rows} | tojson)]]}]}
+            end
           ' > /tmp/stale-worker-alert.json
           if [[ -s /tmp/stale-worker-alert.json ]]; then
             curl --fail --silent --show-error --user "$GRAFANA_LOKI_USER:$GRAFANA_LOKI_TOKEN" --header "Content-Type: application/json" --data-binary @/tmp/stale-worker-alert.json "$push_url"
