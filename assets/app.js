@@ -10,6 +10,30 @@
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.getElementById("site-nav");
 
+  /* ---------- Course navigation link (shared across all site pages) ---------- */
+  if (nav) {
+    var navList = nav.querySelector("ul");
+    if (navList && !navList.querySelector('[data-course-nav-link]')) {
+      var courseItem = document.createElement("li");
+      var courseLink = document.createElement("a");
+      courseLink.className = "nav-link";
+      courseLink.href = "index.html#courses";
+      courseLink.textContent = "कोर्स";
+      courseLink.setAttribute("data-course-nav-link", "");
+      if (window.location.hash === "#courses" &&
+          (window.location.pathname.endsWith("/index.html") || window.location.pathname.endsWith("/"))) {
+        courseLink.setAttribute("aria-current", "page");
+      }
+      courseItem.appendChild(courseLink);
+      var homeItem = navList.querySelector('a[href="index.html"]');
+      if (homeItem && homeItem.parentNode) {
+        homeItem.parentNode.insertAdjacentElement("afterend", courseItem);
+      } else {
+        navList.insertBefore(courseItem, navList.firstChild);
+      }
+    }
+  }
+
   function closeNav() {
     if (!nav || !toggle) return;
     nav.classList.remove("is-open");
