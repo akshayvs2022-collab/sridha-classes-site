@@ -14,6 +14,10 @@ on:
         description: "Task description"
         required: true
         type: string
+      issue_number:
+        description: "Existing issue to receive the inspection report (optional)"
+        required: false
+        type: string
   issues:
     types: [opened]
 
@@ -92,10 +96,10 @@ jobs:
           python .github/scripts/sridha_ai_developer.py
 
       - name: Publish inspection report
-        if: steps.mode.outputs.mode == 'inspect' && github.event_name == 'issues'
+        if: steps.mode.outputs.mode == 'inspect' && (github.event_name == 'issues' || inputs.issue_number != '')
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_NUMBER: ${{ github.event_name == 'issues' && github.event.issue.number || inputs.issue_number }}
         run: gh issue comment "$ISSUE_NUMBER" --body-file inspection-report.md
 
       - name: Validate changed JavaScript
