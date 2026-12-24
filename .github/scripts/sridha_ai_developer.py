@@ -49,8 +49,8 @@ def inspect_repository():
         "### Result",
         "Repository inspection completed without modifying repository files."
     ]
-    pathlib.Path("inspection-report.md").write_text("\\n".join(report) + "\\n", encoding="utf-8")
-    print("\\n".join(report))
+    pathlib.Path("inspection-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    print("\n".join(report))
 
 def main():
     if MODE == "inspect":
