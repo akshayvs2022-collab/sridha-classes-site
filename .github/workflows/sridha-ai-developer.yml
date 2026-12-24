@@ -1,10 +1,6 @@
 name: SRIDHA AI Developer
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/sridha-ai-developer.yml'
   workflow_dispatch:
     inputs:
       task:
@@ -22,32 +18,25 @@ concurrency:
 
 jobs:
   develop:
+    name: Generate and validate website change
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Push-trigger preflight
-        if: github.event_name == 'push'
-        run: |
-          echo "SRIDHA AI Developer workflow runner is active."
-          echo "For code generation, start this workflow manually and provide a task."
-
       - name: Checkout main
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
       - name: Set up Python
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Validate AI secret
-        if: github.event_name == 'workflow_dispatch'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        shell: bash
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
             echo "::error::OPENAI_API_KEY is missing in repository Actions secrets."
@@ -55,7 +44,6 @@ jobs:
           fi
 
       - name: Generate proposed website patch
-        if: github.event_name == 'workflow_dispatch'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SRIDHA_TASK: ${{ inputs.task }}
@@ -63,20 +51,21 @@ jobs:
         run: python .github/scripts/sridha_ai_developer.py
 
       - name: Validate changed JavaScript
-        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
           files="$(git diff --name-only -- '*.js' || true)"
           if [ -n "$files" ]; then
-            while IFS= read -r file; do node --check "$file"; done <<< "$files"
+            while IFS= read -r file; do
+              [ -f "$file" ] && node --check "$file"
+            done <<< "$files"
           fi
 
       - name: Create feature branch and pull request
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           TASK: ${{ inputs.task }}
+        shell: bash
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain)" ]; then
