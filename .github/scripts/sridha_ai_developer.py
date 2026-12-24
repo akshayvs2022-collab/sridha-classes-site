@@ -34,7 +34,7 @@ def main():
         if not path.is_file():
             continue
         data = path.read_text(encoding="utf-8", errors="replace")
-        block = f"\\n--- FILE: {name} ---\\n{data}\\n"
+        block = f"\n--- FILE: {name} ---\n{data}\n"
         if used + len(block) > MAX_CONTEXT:
             continue
         chunks.append(block)
@@ -47,7 +47,7 @@ Only modify existing or new .html, .css, .js, .md, .svg files in the website roo
 Preserve existing behavior and visual language. Prefer minimal focused changes. Do not invent factual educational content, contact details, fees, results, or credentials.
 If the task is unsafe, ambiguous, or requires unavailable secrets/services, return exactly: CANNOT_IMPLEMENT: followed by a concise reason.
 User task:
-""" + TASK + "\\n\\nRepository context:\\n" + "".join(chunks)
+""" + TASK + "\n\nRepository context:\n" + "".join(chunks)
     payload = json.dumps({"model": MODEL, "instructions": "You are a senior web engineer. Output a valid unified diff only, or CANNOT_IMPLEMENT with reason. Never claim tests were run.", "input": prompt, "max_output_tokens": 9000}).encode()
     req = urllib.request.Request("https://api.openai.com/v1/responses", data=payload, headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"})
     try:
@@ -58,10 +58,10 @@ User task:
     answer = (result.get("output_text") or "").strip()
     if answer.startswith("CANNOT_IMPLEMENT:"):
         raise SystemExit(answer)
-    if not answer.startswith("--- a/") or "\\\\n+++ b/" not in answer[:1000]:
+    if not answer.startswith("--- a/") or "\n+++ b/" not in answer[:1000]:
         raise SystemExit("Agent did not return a valid unified diff. No files changed.")
     patch = ROOT / "agent-change.patch"
-    patch.write_text(answer + "\\n", encoding="utf-8")
+    patch.write_text(answer + "\n", encoding="utf-8")
     try:
         run("git", "apply", "--check", str(patch))
         run("git", "apply", str(patch))
@@ -75,7 +75,7 @@ User task:
         name = line[3:]
         if not safe_path(name):
             raise SystemExit("Blocked path modification: " + name)
-    print("Changed files:\\n" + changed)
+    print("Changed files:\n" + changed)
 
 if __name__ == "__main__":
     main()
