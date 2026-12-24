@@ -63,7 +63,6 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError || !userData.user) return json({ error: "Your sign-in session is invalid. Please sign in again." }, 401);
-    const body = await req.json();
     const sessionId = String(body.session_id || "");
     const message = String(body.message || "").trim();
     if (!sessionId || !message || message.length > 12000) return json({ error: "A session and a question of up to 12,000 characters are required." }, 400);
