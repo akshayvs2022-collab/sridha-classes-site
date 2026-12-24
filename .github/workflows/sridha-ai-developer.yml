@@ -45,11 +45,12 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
           INPUT_MODE: ${{ inputs.mode }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
-          elif [[ "$ISSUE_TITLE" == "[AI INSPECT]"* ]]; then
+          elif [[ "$ISSUE_TITLE $ISSUE_BODY" == *"[AI INSPECT]"* ]]; then
             echo "mode=inspect" >> "$GITHUB_OUTPUT"
           else
             echo "mode=develop" >> "$GITHUB_OUTPUT"
