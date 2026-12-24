@@ -1,6 +1,6 @@
 name: SRIDHA AI Developer
 
-on:
+"on":
   workflow_dispatch:
     inputs:
       mode:
