@@ -1,4 +1,4 @@
-name: SRIDHA AI Developer (review before deploy)
+name: SRIDHA AI Developer
 
 on:
   push:
@@ -21,7 +21,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  workflow-preflight:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confirm workflow runner started
+        run: |
+          echo "SRIDHA AI Developer workflow parsed and runner started."
+          echo "AI generation is intentionally reserved for manual workflow_dispatch."
+
   develop:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -41,14 +52,14 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           if [ -z "$OPENAI_API_KEY" ]; then
-            echo "::error::Add OPENAI_API_KEY in GitHub repository Settings > Secrets and variables > Actions."
+            echo "::error::OPENAI_API_KEY is missing in repository Actions secrets."
             exit 1
           fi
 
       - name: Generate proposed website patch
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          SRIDHA_TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'AUTOMATED CONNECTION TEST: Add a small AI Developer Test section to index.html with a heading and one short description. Preserve every existing section, style, and behavior.' }}
+          SRIDHA_TASK: ${{ inputs.task }}
           OPENAI_MODEL: gpt-6.3-astra
         run: python .github/scripts/sridha_ai_developer.py
 
@@ -64,7 +75,7 @@ jobs:
       - name: Create feature branch and pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'AI Developer automated connection test' }}
+          TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain)" ]; then
