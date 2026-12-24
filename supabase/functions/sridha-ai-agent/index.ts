@@ -58,7 +58,17 @@ Deno.serve(async (req: Request) => {
     const result = await aiResponse.json();
     const answer = String(result.output_text || "").trim();
     if (!answer) return json({ error: "The AI returned an empty answer. Please try again." }, 502);
-    const { error: saveAnswerError } = await supabase.from("ai_learning_messages").insert({ session_id: sessionId, user_id: userData.user.id, role: "assistant", content: answer });
+    // Assistant messages are written server-side with the service role only after
+    // validating the caller's JWT and confirming ownership of this session.
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceRoleKey) {
+      console.error("SUPABASE_SERVICE_ROLE_KEY is unavailable in the Edge Function environment.");
+      return json({ error: "The learning database is not fully configured. Please contact the administrator." }, 503);
+    }
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: saveAnswerError } = await admin.from("ai_learning_messages").insert({ session_id: sessionId, user_id: userData.user.id, role: "assistant", content: answer });
     if (saveAnswerError) { console.error("Could not save assistant answer:", saveAnswerError.message); return json({ error: "An answer was generated but could not be saved. Please retry." }, 500); }
     return json({ answer, session_id: sessionId });
   } catch (error) {
