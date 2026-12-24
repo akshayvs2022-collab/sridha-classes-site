@@ -1,6 +1,10 @@
 name: SRIDHA AI Developer (review before deploy)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sridha-ai-developer.yml'
   workflow_dispatch:
     inputs:
       task:
@@ -44,7 +48,7 @@ jobs:
       - name: Generate proposed website patch
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          SRIDHA_TASK: ${{ inputs.task }}
+          SRIDHA_TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'AUTOMATED CONNECTION TEST: Add a small AI Developer Test section to index.html with a heading and one short description. Preserve every existing section, style, and behavior.' }}
           OPENAI_MODEL: gpt-6.3-astra
         run: python .github/scripts/sridha_ai_developer.py
 
@@ -60,7 +64,7 @@ jobs:
       - name: Create feature branch and pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          TASK: ${{ inputs.task }}
+          TASK: ${{ github.event_name == 'workflow_dispatch' && inputs.task || 'AI Developer automated connection test' }}
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain)" ]; then
