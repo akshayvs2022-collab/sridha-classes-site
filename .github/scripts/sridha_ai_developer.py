@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Create a reviewed website change from a task using OpenAI; never deploy directly."""
+"""Create a reviewed website change from a task using Groq; never deploy directly."""
 import json, os, pathlib, subprocess, sys, urllib.request, urllib.error
 
 ROOT = pathlib.Path.cwd()
 TASK = os.environ.get("SRIDHA_TASK", "").strip()
-API_KEY = os.environ.get("OPENAI_API_KEY", "")
-MODEL = os.environ.get("OPENAI_MODEL", "gpt-6.3-astra")
+API_KEY = os.environ.get("GROQ_API_KEY", "")
+MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 MAX_CONTEXT = 90000
 ALLOWED = (".html", ".css", ".js", ".md", ".svg")
 BLOCKED_PREFIXES = (".github/", "supabase/", ".git/", "knowledge/", "node_modules/")
@@ -24,7 +24,7 @@ def main():
     if not TASK:
         raise SystemExit("SRIDHA_TASK is required")
     if not API_KEY:
-        raise SystemExit("OPENAI_API_KEY GitHub Actions secret is missing")
+        raise SystemExit("GROQ_API_KEY GitHub Actions secret is missing")
     paths = run("git", "ls-files").splitlines()
     chunks, used = [], 0
     for name in paths:
@@ -48,14 +48,17 @@ Preserve existing behavior and visual language. Prefer minimal focused changes. 
 If the task is unsafe, ambiguous, or requires unavailable secrets/services, return exactly: CANNOT_IMPLEMENT: followed by a concise reason.
 User task:
 """ + TASK + "\n\nRepository context:\n" + "".join(chunks)
-    payload = json.dumps({"model": MODEL, "instructions": "You are a senior web engineer. Output a valid unified diff only, or CANNOT_IMPLEMENT with reason. Never claim tests were run.", "input": prompt, "max_output_tokens": 9000}).encode()
-    req = urllib.request.Request("https://api.openai.com/v1/responses", data=payload, headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"})
+    payload = json.dumps({"model": MODEL, "messages": [
+        {"role": "system", "content": "You are a senior web engineer. Output a valid unified diff only, or CANNOT_IMPLEMENT with reason. Never claim tests were run."},
+        {"role": "user", "content": prompt}
+    ], "max_completion_tokens": 9000, "stream": False}).encode()
+    req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", data=payload, headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=120) as res:
             result = json.loads(res.read())
     except urllib.error.HTTPError as e:
-        raise SystemExit("OpenAI API request failed: HTTP " + str(e.code) + " " + e.read(1000).decode(errors="replace"))
-    answer = (result.get("output_text") or "").strip()
+        raise SystemExit("Groq API request failed: HTTP " + str(e.code) + " " + e.read(1000).decode(errors="replace"))
+    answer = (result.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
     if answer.startswith("CANNOT_IMPLEMENT:"):
         raise SystemExit(answer)
     if not answer.startswith("--- a/") or "\n+++ b/" not in answer[:1000]:

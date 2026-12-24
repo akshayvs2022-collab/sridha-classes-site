@@ -35,19 +35,19 @@ jobs:
 
       - name: Validate AI secret
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         shell: bash
         run: |
-          if [ -z "$OPENAI_API_KEY" ]; then
-            echo "::error::OPENAI_API_KEY is missing in repository Actions secrets."
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::error::GROQ_API_KEY is missing in repository Actions secrets."
             exit 1
           fi
 
       - name: Generate proposed website patch
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           SRIDHA_TASK: ${{ inputs.task }}
-          OPENAI_MODEL: gpt-6.3-astra
+          GROQ_MODEL: openai/gpt-oss-20b
         run: python .github/scripts/sridha_ai_developer.py
 
       - name: Validate changed JavaScript
