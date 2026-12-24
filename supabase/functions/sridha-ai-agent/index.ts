@@ -29,13 +29,13 @@ function providerErrorMessage(status: number, raw: string): { message: string; r
   }
   if (code === "insufficient_quota" || raw.includes("credit_balance_exhausted")) {
     return {
-      message: "OpenAI API credits are exhausted. The administrator must add API billing credits or configure a funded API key.",
+      message: "Groq API quota or credits are exhausted. Please wait for the limit reset or check the Groq account.",
       responseStatus: 503,
     };
   }
   if (status === 429) {
     return {
-      message: "OpenAI is temporarily rate-limiting requests. Please wait a moment and try again.",
+      message: "Groq is temporarily rate-limiting requests. Please wait a moment and try again.",
       responseStatus: 429,
     };
   }
@@ -51,8 +51,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
   try {
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) return json({ error: "AI provider is not configured. The administrator must add OPENAI_API_KEY to Supabase Edge Function secrets." }, 503);
+    const apiKey = Deno.env.get("GROQ_API_KEY");
+    if (!apiKey) return json({ error: "Groq AI is not configured. The administrator must add GROQ_API_KEY to Supabase Edge Function secrets." }, 503);
     const body = await req.json();
     if (body.guest === true) {
       const origin = req.headers.get("Origin") || "";
@@ -66,14 +66,14 @@ Deno.serve(async (req: Request) => {
       const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
       if (!message || message.length > 4000 || history.some((m: any) => !m || !["user","assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 4000)) return json({ error: "Invalid guest question or conversation history." }, 400);
       const input = [...history, { role: "user", content: message }];
-      const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+      const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
         method: "POST",
         headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-6.3-astra", instructions, input, max_output_tokens: 1200 }),
+        body: JSON.stringify({ model: "openai/gpt-oss-20b", instructions, input, max_output_tokens: 1200 }),
       });
       if (!aiResponse.ok) {
         const errorBody = await aiResponse.text();
-        console.error("OpenAI guest response error:", aiResponse.status, errorBody.slice(0, 1000));
+        console.error("Groq guest response error:", aiResponse.status, errorBody.slice(0, 1000));
         const providerError = providerErrorMessage(aiResponse.status, errorBody);
         return json({ error: providerError.message }, providerError.responseStatus);
       }
@@ -101,14 +101,14 @@ Deno.serve(async (req: Request) => {
     if (historyError) return json({ error: "Could not load this session's conversation." }, 500);
     const context = (history || []).reverse().map((item: { role: string; content: string }) => ({ role: item.role, content: item.content }));
     const subjectContext = session.subject ? "The learner's selected subject is: " + session.subject + "." : "";
-    const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+    const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "gpt-6.3-astra", instructions: instructions + "\n" + subjectContext, input: context, max_output_tokens: 1600 }),
+      body: JSON.stringify({ model: "openai/gpt-oss-20b", instructions: instructions + "\n" + subjectContext, input: context, max_output_tokens: 1600 }),
     });
     if (!aiResponse.ok) {
       const errorBody = await aiResponse.text();
-      console.error("OpenAI response error:", aiResponse.status, errorBody.slice(0, 1000));
+      console.error("Groq response error:", aiResponse.status, errorBody.slice(0, 1000));
       const providerError = providerErrorMessage(aiResponse.status, errorBody);
       return json({ error: providerError.message }, providerError.responseStatus);
     }
