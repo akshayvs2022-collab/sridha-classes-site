@@ -45,6 +45,42 @@ function providerErrorMessage(status: number, raw: string): { message: string; r
   };
 }
 
+async function callGroq(messages: Array<{ role: string; content: string }>, maxTokens: number): Promise<{ answer: string; status: number; error: string }> {
+  const apiKey = Deno.env.get("GROQ_API_KEY");
+  if (!apiKey) return { answer: "", status: 503, error: "Groq API key is not configured." };
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "openai/gpt-oss-20b",
+      messages,
+      max_completion_tokens: maxTokens,
+      stream: false
+    }),
+  });
+  const raw = await response.text();
+  if (!response.ok) {
+    console.error("Groq API error:", response.status, raw.slice(0, 1000));
+    return { answer: "", status: response.status, error: raw };
+  }
+  let result: any;
+  try { result = JSON.parse(raw); } catch {
+    console.error("Groq returned non-JSON response:", raw.slice(0, 500));
+    return { answer: "", status: 502, error: "Invalid response from Groq." };
+  }
+  const message = result?.choices?.[0]?.message;
+  const answer = String(message?.content || message?.reasoning || "").trim();
+  if (!answer) {
+    console.error("Groq response contained no text:", JSON.stringify({
+      finish_reason: result?.choices?.[0]?.finish_reason,
+      message_keys: message ? Object.keys(message) : [],
+      usage: result?.usage
+    }));
+    return { answer: "", status: 502, error: "Groq returned no text content." };
+  }
+  return { answer, status: 200, error: "" };
+}
+
 const guestLimits = new Map<string, { started: number; count: number }>();
 
 Deno.serve(async (req: Request) => {
@@ -65,21 +101,15 @@ Deno.serve(async (req: Request) => {
       const message = String(body.message || "").trim();
       const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
       if (!message || message.length > 4000 || history.some((m: any) => !m || !["user","assistant"].includes(m.role) || typeof m.content !== "string" || m.content.length > 4000)) return json({ error: "Invalid guest question or conversation history." }, 400);
-      const input = [...history, { role: "user", content: message }];
-      const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "openai/gpt-oss-20b", instructions, input, max_output_tokens: 1200 }),
-      });
-      if (!aiResponse.ok) {
-        const errorBody = await aiResponse.text();
-        console.error("Groq guest response error:", aiResponse.status, errorBody.slice(0, 1000));
-        const providerError = providerErrorMessage(aiResponse.status, errorBody);
-        return json({ error: providerError.message }, providerError.responseStatus);
+      const completion = await callGroq([
+        { role: "system", content: instructions },
+        ...[...history, { role: "user", content: message }]
+      ], 1200);
+      if (!completion.answer) {
+        const providerError = providerErrorMessage(completion.status, completion.error);
+        return json({ error: completion.status === 502 ? "The AI returned an empty answer. Please try again." : providerError.message }, completion.status);
       }
-      const result = await aiResponse.json();
-      const answer = String(result.output_text || "").trim();
-      if (!answer) return json({ error: "The AI returned an empty answer. Please try again." }, 502);
+      const answer = completion.answer;
       return json({ answer, guest: true });
     }
     const authHeader = req.headers.get("Authorization") || "";
@@ -101,20 +131,15 @@ Deno.serve(async (req: Request) => {
     if (historyError) return json({ error: "Could not load this session's conversation." }, 500);
     const context = (history || []).reverse().map((item: { role: string; content: string }) => ({ role: item.role, content: item.content }));
     const subjectContext = session.subject ? "The learner's selected subject is: " + session.subject + "." : "";
-    const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "openai/gpt-oss-20b", instructions: instructions + "\n" + subjectContext, input: context, max_output_tokens: 1600 }),
-    });
-    if (!aiResponse.ok) {
-      const errorBody = await aiResponse.text();
-      console.error("Groq response error:", aiResponse.status, errorBody.slice(0, 1000));
-      const providerError = providerErrorMessage(aiResponse.status, errorBody);
-      return json({ error: providerError.message }, providerError.responseStatus);
+    const completion = await callGroq([
+      { role: "system", content: instructions + "\n" + subjectContext },
+      ...context
+    ], 1600);
+    if (!completion.answer) {
+      const providerError = providerErrorMessage(completion.status, completion.error);
+      return json({ error: completion.status === 502 ? "The AI returned an empty answer. Please try again." : providerError.message }, completion.status);
     }
-    const result = await aiResponse.json();
-    const answer = String(result.output_text || "").trim();
-    if (!answer) return json({ error: "The AI returned an empty answer. Please try again." }, 502);
+    const answer = completion.answer;
     // Assistant messages are written server-side with the service role only after
     // validating the caller's JWT and confirming ownership of this session.
     const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
