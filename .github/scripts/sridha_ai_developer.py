@@ -6,6 +6,7 @@ ROOT = pathlib.Path.cwd()
 TASK = os.environ.get("SRIDHA_TASK", "").strip()
 API_KEY = os.environ.get("GROQ_API_KEY", "")
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
+MODE = os.environ.get("SRIDHA_MODE", "develop").strip().lower()
 MAX_CONTEXT = 90000
 ALLOWED = (".html", ".css", ".js", ".md", ".svg")
 BLOCKED_PREFIXES = (".github/", "supabase/", ".git/", "knowledge/", "node_modules/")
@@ -20,7 +21,43 @@ def safe_path(path):
             not any(path.startswith(prefix) for prefix in BLOCKED_PREFIXES) and
             not any(part.startswith(".") for part in p.parts))
 
+def inspect_repository():
+    paths = run("git", "ls-files").splitlines()
+    allowed, blocked = [], []
+    for name in paths:
+        (allowed if safe_path(name) else blocked).append(name)
+    sha = run("git", "rev-parse", "HEAD").strip()
+    branch = run("git", "branch", "--show-current").strip()
+    workflows = [p for p in paths if p.startswith(".github/workflows/")]
+    report = [
+        "## SRIDHA CLASSES repository inspection",
+        "",
+        f"- Checked-out branch: {branch or '(detached in CI)'}",
+        f"- Commit: `{sha}`",
+        f"- Tracked files: {len(paths)}",
+        f"- Files eligible for website edits: {len(allowed)}",
+        f"- Protected / unsupported files: {len(blocked)}",
+        "",
+        "### Developer workflow files",
+        *([f"- `{p}`" for p in workflows] or ["- None found"]),
+        "",
+        "### Allowed file policy",
+        "- Extensions: .html, .css, .js, .md, .svg",
+        "- Blocked paths include .github/, supabase/, .git/, knowledge/, node_modules/ and hidden path components.",
+        "- Inspection mode is read-only; it does not call Groq, edit files, create a branch, or open a PR.",
+        "",
+        "### Result",
+        "Repository inspection completed without modifying repository files."
+    ]
+    pathlib.Path("inspection-report.md").write_text("\\n".join(report) + "\\n", encoding="utf-8")
+    print("\\n".join(report))
+
 def main():
+    if MODE == "inspect":
+        inspect_repository()
+        return
+    if MODE != "develop":
+        raise SystemExit("SRIDHA_MODE must be inspect or develop")
     if not TASK:
         raise SystemExit("SRIDHA_TASK is required")
     if not API_KEY:
