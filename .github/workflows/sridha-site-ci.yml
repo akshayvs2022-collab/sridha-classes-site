@@ -1,0 +1,108 @@
+name: SRIDHA Site CI Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sridha-site-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-site:
+    name: Validate static website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z '*.js')
+          if (("${#files[@]}" == 0)); then
+            echo "No tracked JavaScript files found."
+          else
+            for file in "${files[@]}"; do
+              echo "Checking $file"
+              node --check "$file"
+            done
+          fi
+
+      - name: Check HTML document structure
+        shell: bash
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import sys
+
+          class DocumentCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.tags = []
+              def handle_starttag(self, tag, attrs):
+                  self.tags.append(tag.lower())
+              def handle_startendtag(self, tag, attrs):
+                  self.tags.append(tag.lower())
+
+          files = sorted(Path(".").rglob("*.html"))
+          files = [p for p in files if not any(part.startswith(".") or part in {"node_modules", "vendor"} for part in p.parts)]
+          if not files:
+              raise SystemExit("No HTML pages found.")
+
+          failed = []
+          for path in files:
+              parser = DocumentCheck()
+              try:
+                  parser.feed(path.read_text(encoding="utf-8"))
+                  parser.close()
+              except Exception as exc:
+                  failed.append(f"{path}: {exc}")
+                  continue
+              missing = [tag for tag in ("html", "head", "body") if tag not in parser.tags]
+              if missing:
+                  failed.append(f"{path}: missing document tags: {', '.join(missing)}")
+
+          if failed:
+              print("\\n".join(failed), file=sys.stderr)
+              raise SystemExit(1)
+          print(f"Validated document structure for {len(files)} HTML pages.")
+          PY
+
+      - name: Verify required site entry point
+        run: test -s index.html
+
+  pipeline-summary:
+    name: Pipeline result
+    runs-on: ubuntu-latest
+    needs: [validate-site]
+    if: always()
+    steps:
+      - name: Report status
+        env:
+          VALIDATION_RESULT: ${{ needs.validate-site.result }}
+        run: |
+          if [ "$VALIDATION_RESULT" != "success" ]; then
+            echo "::error::SRIDHA site validation failed."
+            exit 1
+          fi
+          echo "SRIDHA site validation passed. Merge remains a human approval step."
