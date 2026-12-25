@@ -74,6 +74,9 @@ jobs:
             printf '%s\n%s' "$ISSUE_TITLE" "$ISSUE_BODY" > "$RUNNER_TEMP/sridha-task.txt"
           fi
 
+      - name: Verify GitHub Actions runtime event
+        run: python .github/scripts/ai_workflow_runtime_diagnostic.py
+
       - name: Validate AI secret
         if: steps.mode.outputs.mode == 'develop'
         env:
