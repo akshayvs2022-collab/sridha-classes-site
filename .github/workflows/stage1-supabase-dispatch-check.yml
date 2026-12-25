@@ -1,0 +1,50 @@
+name: Stage 1 - Supabase Dispatch Verification
+
+"on":
+  workflow_dispatch:
+    inputs:
+      lookback_minutes:
+        description: "Search for the website-triggered dispatch within this many minutes"
+        required: true
+        type: choice
+        options: ["15", "30", "60", "120", "180"]
+        default: "30"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: stage1-supabase-dispatch-check
+  cancel-in-progress: false
+
+jobs:
+  verify-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preflight AI workflow dispatch trigger
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/stage1_dispatch_preflight.py
+      - name: Verify Supabase-to-GitHub dispatch arrival
+        id: verify
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/stage1_supabase_dispatch_check.py
+      - name: Publish dispatch result
+        if: always()
+        env:
+          JOB_RESULT: ${{ job.status }}
+          RUN_ID: ${{ steps.verify.outputs.run_id }}
+        run: |
+          {
+            echo "## Stage 1 — Supabase Dispatch Verification"
+            echo "- Check status: $JOB_RESULT"
+            echo "- Detected AI workflow run ID: ${RUN_ID:-not detected}"
+            echo "- This checks for a recent workflow_dispatch event; it does not inspect Supabase secrets."
+          } >> "$GITHUB_STEP_SUMMARY"
