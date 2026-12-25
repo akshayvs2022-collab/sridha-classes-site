@@ -33,6 +33,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate AI Developer workflow triggers
+        run: |
+          python -m pip install --disable-pip-version-check PyYAML==6.0.2
+          python scripts/ai_workflow_guard.py
+
       - name: Check JavaScript syntax
         shell: bash
         run: |
