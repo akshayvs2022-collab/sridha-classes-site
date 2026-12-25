@@ -46,16 +46,16 @@ jobs:
         run: python -m py_compile .github/scripts/ai_workflow_runtime_diagnostic.py
 
       - name: Check Stage 1 diagnostic program syntax
-        run: python -m py_compile .github/scripts/stage1_quick_diagnostic.py .github/scripts/stage1_supabase_dispatch_check.py .github/scripts/stage1_e2e_verification.py .github/scripts/stage1_dispatch_preflight.py .github/scripts/stage1_dispatch_rank_diagnostic.py .github/scripts/stage1_dispatch_residual_diagnostic.py .github/scripts/stage1_dispatch_contract_check.py .github/scripts/stage1_workflow_registration_check.py .github/scripts/stage1_dispatch_arrival_check.py .github/scripts/supabase_preview_status_guard.py
+        run: python -m py_compile .github/scripts/stage1_quick_diagnostic.py .github/scripts/stage1_supabase_dispatch_check.py .github/scripts/stage1_e2e_verification.py .github/scripts/stage1_dispatch_preflight.py .github/scripts/stage1_dispatch_rank_diagnostic.py .github/scripts/stage1_dispatch_residual_diagnostic.py .github/scripts/stage1_dispatch_contract_check.py .github/scripts/stage1_workflow_registration_check.py .github/scripts/stage1_dispatch_arrival_check.py .github/scripts/supabase_preview_status_guard.py .github/scripts/supabase_preview_operator_diagnostic.py
 
 
-      - name: Run linear-algebra Supabase Preview diagnosis
+      - name: Run linear-operator Supabase Preview diagnosis
         if: github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SUPABASE_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
           SUPABASE_PREVIEW_WAIT_SECONDS: "90"
-        run: python .github/scripts/supabase_preview_status_guard.py
+        run: python .github/scripts/supabase_preview_operator_diagnostic.py
 
       - name: Check JavaScript syntax
         shell: bash
