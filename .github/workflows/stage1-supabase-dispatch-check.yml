@@ -27,6 +27,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Linear algebra rank check — source and registration
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/stage1_dispatch_rank_diagnostic.py
       - name: Preflight AI workflow dispatch trigger
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -36,6 +40,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python .github/scripts/stage1_supabase_dispatch_check.py
+      - name: Linear algebra residual check — observed dispatch run
+        if: steps.verify.outputs.run_id != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DISPATCH_RUN_ID: ${{ steps.verify.outputs.run_id }}
+        run: python .github/scripts/stage1_dispatch_residual_diagnostic.py
       - name: Publish dispatch result
         if: always()
         env:
