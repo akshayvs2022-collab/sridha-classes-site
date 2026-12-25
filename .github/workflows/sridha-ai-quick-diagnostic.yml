@@ -1,0 +1,56 @@
+name: SRIDHA AI Workflow Quick Diagnostic
+
+"on":
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Diagnostic event mode"
+        required: true
+        type: choice
+        options:
+          - inspect
+          - develop
+      task:
+        description: "Short diagnostic task label (not executed)"
+        required: true
+        type: string
+        default: "Check GitHub Actions runtime dispatch"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sridha-ai-quick-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  runtime-diagnostic:
+    name: Run AI workflow runtime diagnostic
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate runtime event and inputs
+        run: python .github/scripts/ai_workflow_runtime_diagnostic.py
+
+      - name: Publish diagnostic summary
+        if: always()
+        env:
+          JOB_RESULT: ${{ job.status }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          {
+            echo "## SRIDHA AI Workflow Quick Diagnostic"
+            echo "- Event: $EVENT_NAME"
+            echo "- Run ID: $RUN_ID"
+            echo "- Diagnostic job status: $JOB_RESULT"
+            echo "- This workflow only checks GitHub Actions runtime context; it does not run AI development or access Supabase secrets."
+          } >> "$GITHUB_STEP_SUMMARY"
