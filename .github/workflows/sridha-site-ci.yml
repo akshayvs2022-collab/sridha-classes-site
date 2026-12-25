@@ -41,6 +41,9 @@ jobs:
       - name: Run linear-algebra workflow diagnostic
         run: python scripts/ai_workflow_linear_diagnostic.py
 
+      - name: Check AI runtime diagnostic syntax
+        run: python -m py_compile .github/scripts/ai_workflow_runtime_diagnostic.py
+
       - name: Check JavaScript syntax
         shell: bash
         run: |
