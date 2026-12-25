@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: sridha-site-ci-${{ github.event.pull_request.number || github.ref }}
@@ -51,7 +52,8 @@ jobs:
       - name: Run linear-algebra Supabase Preview diagnosis
         if: github.event_name == 'pull_request'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n          SUPABASE_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUPABASE_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
           SUPABASE_PREVIEW_WAIT_SECONDS: "90"
         run: python .github/scripts/supabase_preview_status_guard.py
 
