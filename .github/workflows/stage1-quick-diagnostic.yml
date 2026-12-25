@@ -1,0 +1,53 @@
+name: Stage 1 - AI Workflow Quick Diagnostic
+
+"on":
+  workflow_dispatch:
+    inputs:
+      check_target:
+        description: "Verify the registered AI Developer workflow"
+        required: true
+        type: choice
+        options:
+          - "true"
+        default: "true"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: stage1-ai-quick-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify GitHub Actions runtime and AI workflow registration
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout main repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Stage 1 diagnostic program
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/stage1_quick_diagnostic.py
+
+      - name: Publish Stage 1 result
+        if: always()
+        env:
+          JOB_RESULT: ${{ job.status }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          {
+            echo "## Stage 1 — Quick Diagnostic"
+            echo "- Run ID: $RUN_ID"
+            echo "- Result: $JOB_RESULT"
+            echo "- Scope: GitHub Actions runtime and AI Developer workflow registration."
+            echo "- Not covered: Supabase Edge Function secret and website-to-GitHub dispatch."
+          } >> "$GITHUB_STEP_SUMMARY"
