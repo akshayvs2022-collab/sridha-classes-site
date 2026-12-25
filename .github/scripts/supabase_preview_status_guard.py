@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "")
-SHA = os.environ.get("GITHUB_SHA", "")
+SHA = os.environ.get("SUPABASE_PREVIEW_SHA") or os.environ.get("GITHUB_SHA", "")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 CHECK_NAME = os.environ.get("SUPABASE_PREVIEW_CHECK_NAME", "Supabase Preview")
 WAIT_SECONDS = int(os.environ.get("SUPABASE_PREVIEW_WAIT_SECONDS", "90"))
