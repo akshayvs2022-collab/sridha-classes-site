@@ -1,0 +1,42 @@
+name: Stage 1 - AI Workflow End-to-End Verification
+
+"on":
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "AI Developer workflow run ID from the dispatch verification result"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: stage1-ai-e2e-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-execution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify AI workflow run and all jobs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python .github/scripts/stage1_e2e_verification.py
+      - name: Publish end-to-end result
+        if: always()
+        env:
+          JOB_RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "## Stage 1 — AI Workflow End-to-End Verification"
+            echo "- Verification status: $JOB_RESULT"
+            echo "- Scope: expected workflow ID, dispatch event, completed run, and successful jobs."
+            echo "- No repository changes or new AI task dispatches are performed."
+          } >> "$GITHUB_STEP_SUMMARY"
