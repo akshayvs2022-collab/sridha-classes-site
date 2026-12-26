@@ -96,6 +96,9 @@ User task:
         ("OpenAI", "https://api.openai.com/v1/chat/completions", OPENAI_API_KEY, "gpt-4.1-mini"),
         ("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
          os.environ.get("GEMINI_API_KEY", "").strip(), "gemini-3.8-flash"),
+        # Lower-latency, high-throughput Gemini fallback when the primary Flash model is overloaded.
+        ("Google Gemini Flash-Lite", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+         os.environ.get("GEMINI_API_KEY", "").strip(), "gemini-3.5-flash-lite"),
     ]
     last_error = None
     result = None
