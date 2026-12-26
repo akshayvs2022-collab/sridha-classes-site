@@ -119,6 +119,7 @@
   var student = { id: "anonymous", name: "अतिथि विद्यार्थी" };
 
   var LIMIT = (META.minutes || TOTAL) * 60;
+  var PENALTY = typeof META.penalty === "number" ? META.penalty : 0.25;
   var remaining = LIMIT;
   var timerId = null;
   var submitted = false;
@@ -349,7 +350,7 @@
       else wrong += 1;
     }
 
-    var score = correct - wrong * 0.25;
+    var score = correct - wrong * PENALTY;
     var percent = (score / TOTAL) * 100;
 
     form.querySelectorAll("input").forEach(function (input) {
