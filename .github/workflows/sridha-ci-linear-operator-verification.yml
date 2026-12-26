@@ -1,0 +1,51 @@
+name: SRIDHA CI Linear Operator Verification
+
+on:
+  workflow_run:
+    workflows: ["SRIDHA Site CI Pipeline"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify-completed-ci:
+    name: Verify completed CI with linear operators
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Evaluate composed CI verification operator
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python - <<'PY'
+          import json, os, urllib.request
+          event = json.load(open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8"))
+          run = event["workflow_run"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+          request = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100",
+              headers={"Accept": "application/vnd.github+json",
+                       "Authorization": f"Bearer {token}",
+                       "X-GitHub-Api-Version": "2022-11-28"})
+          with urllib.request.urlopen(request, timeout=20) as response:
+              jobs = json.load(response).get("jobs", [])
+          evidence = [
+              int(run.get("status") == "completed"),
+              int(run.get("conclusion") == "success"),
+              int(bool(jobs) and all(j.get("status") == "completed" for j in jobs)),
+              int(bool(jobs) and all(j.get("conclusion") == "success" for j in jobs)),
+          ]
+          operator = [[evidence[i] if i == j else 0 for j in range(4)] for i in range(4)]
+          rank = sum(operator[i][i] != 0 for i in range(4))
+          print(f"Source run: {run['id']} | SHA: {run.get('head_sha')}")
+          print(f"Evidence vector: {evidence}")
+          print(f"Composed operator: {operator}")
+          print(f"rank(T)={rank}; nullity(T)={4-rank}")
+          for job in jobs:
+              print(f"{job.get('name')}: {job.get('status')} / {job.get('conclusion')}")
+          if rank != 4:
+              raise SystemExit("FAIL: completed CI did not satisfy every operator condition.")
+          print("PASS: all CI verification operator conditions satisfied.")
+          PY

@@ -27,25 +27,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Linear algebra rank check — source and registration
+      - name: Install workflow YAML parser
+        run: python -m pip install --disable-pip-version-check PyYAML==6.0.2
+      - name: Program 1 — dispatch source contract
+        run: python .github/scripts/stage1_dispatch_contract_check.py
+      - name: Program 2 — GitHub workflow registration
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python .github/scripts/stage1_dispatch_rank_diagnostic.py
-      - name: Preflight AI workflow dispatch trigger
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python .github/scripts/stage1_dispatch_preflight.py
-      - name: Verify Supabase-to-GitHub dispatch arrival
+        run: python .github/scripts/stage1_workflow_registration_check.py
+      - name: Program 3 — dispatch arrival
         id: verify
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python .github/scripts/stage1_supabase_dispatch_check.py
-      - name: Linear algebra residual check — observed dispatch run
-        if: steps.verify.outputs.run_id != ''
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          DISPATCH_RUN_ID: ${{ steps.verify.outputs.run_id }}
-        run: python .github/scripts/stage1_dispatch_residual_diagnostic.py
+        run: python .github/scripts/stage1_dispatch_arrival_check.py
       - name: Publish dispatch result
         if: always()
         env:
