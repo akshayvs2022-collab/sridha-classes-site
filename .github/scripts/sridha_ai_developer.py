@@ -125,6 +125,12 @@ User task:
             except urllib.error.HTTPError as e:
                 detail = e.read(1000).decode(errors="replace")
                 last_error = provider + " API request failed: HTTP " + str(e.code) + " " + detail
+                # Retry temporary upstream/server overload responses once; auth/quota errors
+                # are not transient and should move immediately to the next provider.
+                if e.code in (500, 502, 503, 504) and attempt == 0:
+                    print(provider + " temporarily unavailable (HTTP " + str(e.code) + "); retrying once after backoff.")
+                    time.sleep(5)
+                    continue
                 print(provider + " unavailable (HTTP " + str(e.code) + "); trying next provider.")
                 break
             except (urllib.error.URLError, TimeoutError, socket.timeout) as e:
