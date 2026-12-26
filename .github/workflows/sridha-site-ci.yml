@@ -49,6 +49,12 @@ jobs:
         run: python -m py_compile .github/scripts/stage1_quick_diagnostic.py .github/scripts/stage1_supabase_dispatch_check.py .github/scripts/stage1_e2e_verification.py .github/scripts/stage1_dispatch_preflight.py .github/scripts/stage1_dispatch_rank_diagnostic.py .github/scripts/stage1_dispatch_residual_diagnostic.py .github/scripts/stage1_dispatch_contract_check.py .github/scripts/stage1_workflow_registration_check.py .github/scripts/stage1_dispatch_arrival_check.py .github/scripts/supabase_preview_status_guard.py .github/scripts/supabase_preview_operator_diagnostic.py .github/scripts/supabase_preview_fixed_point_operator.py
 
 
+      - name: Check Cauchy theorem verifier syntax
+        run: python -m py_compile .github/scripts/cauchy_theorem_pipeline_verifier.py
+
+      - name: Run Cauchy integral theorem verification
+        run: python .github/scripts/cauchy_theorem_pipeline_verifier.py
+
       - name: Run single-fixed-point Supabase Preview diagnosis
         if: github.event_name == 'pull_request'
         env:
