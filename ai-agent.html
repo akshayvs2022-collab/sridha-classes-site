@@ -63,10 +63,10 @@ async function runProviderHealthCheck(){
 $("provider-healthcheck-button").addEventListener("click",runProviderHealthCheck);
 async function renderRichContent(target,content){
   const source=String(content||""),math=[];
-  const protectedSource=source.replace(/\\\\\\\\\\\\[\\\\s\\\\S]*?\\\\\\\\\\\\]|\\\\\\\\\\\\([\\\\s\\\\S]*?\\\\\\\\\\\\)|\\$\\$[\\\\s\\\\S]*?\\$\\$/g,match=>{
+  const protectedSource=source.replace(/\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$\$[\s\S]*?\$\$/g,match=>{
     const token="SRIDHAMATHPLACEHOLDER"+math.length+"END";math.push({token,match});return token;
   });
-  const raw=window.marked?window.marked.parse(protectedSource,{breaks:true,gfm:true}):protectedSource.replace(/\\n/g,"<br>");
+  const raw=window.marked?window.marked.parse(protectedSource,{breaks:true,gfm:true}):protectedSource.replace(/\n/g,"<br>");
   target.innerHTML=window.DOMPurify?window.DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}}):safe("span",protectedSource).textContent;
   const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);let textNode;
   while((textNode=walker.nextNode())){
