@@ -41,7 +41,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m py_compile .github/scripts/supabase_readonly_tools.py .github/scripts/supabase_live_read_diagnostic.py .github/scripts/supabase_agent_e2e_test.py
+          python -m py_compile .github/scripts/supabase_readonly_tools.py .github/scripts/supabase_live_read_diagnostic.py .github/scripts/supabase_agent_e2e_test.py .github/scripts/test_supabase_agent_e2e.py\n          python -m unittest .github/scripts/test_supabase_agent_e2e.py -v
           missing=()
           [ -n "$SUPABASE_ANON_KEY" ] || missing+=("SUPABASE_ANON_KEY")
           ai_count=0
