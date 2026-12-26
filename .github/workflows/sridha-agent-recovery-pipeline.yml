@@ -41,7 +41,8 @@ jobs:
             .github/scripts/supabase_live_read_diagnostic.py \
             .github/scripts/supabase_agent_e2e_test.py \
             .github/scripts/test_supabase_agent_e2e.py \
-            .github/scripts/live_website_ai_smoke_test.py
+            .github/scripts/live_website_ai_smoke_test.py \
+            .github/scripts/guest_session_isolation_test.py
           echo "PASS: all Python scripts compile."
 
       - name: Step 4 — Check configuration without exposing secrets
@@ -85,7 +86,13 @@ jobs:
           set -euo pipefail
           python .github/scripts/live_website_ai_smoke_test.py
 
-      - name: Step 8 — Run AI tool-selection, provider fallback, and grounded-answer test
+      - name: Step 8 — Verify guest and learner session isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python .github/scripts/guest_session_isolation_test.py
+
+      - name: Step 9 — Run AI tool-selection, provider fallback, and grounded-answer test
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -96,13 +103,13 @@ jobs:
           SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
         run: python .github/scripts/supabase_agent_e2e_test.py
 
-      - name: Step 9 — Publish safe recovery summary
+      - name: Step 10 — Publish safe recovery summary
         if: always()
         shell: bash
         run: |
           {
             echo "## SRIDHA AI Agent Recovery Pipeline"
-            echo "- Python compilation, configuration, unit tests, Supabase RLS, live website guest request, and AI E2E are isolated stages."
+            echo "- Python compilation, configuration, unit tests, Supabase RLS, live website guest request, guest/session isolation, and AI E2E are isolated stages."
             echo "- Provider credentials and database rows are not printed in this summary."
             echo "- Review the individual step results to identify the first failing stage."
           } >> "$GITHUB_STEP_SUMMARY"
