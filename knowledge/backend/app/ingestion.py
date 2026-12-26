@@ -114,12 +114,12 @@ def process_one() -> bool:
                 "review_required": True,
             },
             "error_detail": [] if records else [{"code": "NO_TEXT_EXTRACTED", "message": "No extractable text found"}],
-            "completed_at": "now()",
+            "completed_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
         }).eq("id", job_id).execute()
         return True
     except Exception as exc:
         # Do not log document contents, storage keys, or credentials.
-        logger.exception("Document ingestion failed; exception_type=%s", type(exc).__name__)
+        logger.error("Document ingestion failed; exception_type=%s", type(exc).__name__)
         attempt = int(job.get("attempt_count") or 1)
         max_attempts = int(job.get("max_attempts") or 3)
         final = attempt >= max_attempts
