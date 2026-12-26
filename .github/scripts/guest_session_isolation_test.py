@@ -12,8 +12,8 @@ TABLES = ("ai_learning_sessions", "ai_learning_messages")
 
 def config():
     source = CONFIG_PATH.read_text(encoding="utf-8")
-    url = re.search(r'SUPABASE_URL:\\s*"([^"]+)"', source)
-    key = re.search(r'SUPABASE_ANON_KEY:\\s*"([^"]+)"', source)
+    url = re.search(r'SUPABASE_URL:\s*"([^"]+)"', source)
+    key = re.search(r'SUPABASE_ANON_KEY:\s*"([^"]+)"', source)
     if not url or not key:
         raise SystemExit("Isolation test could not read public Supabase configuration.")
     return url.group(1).rstrip("/"), key.group(1)
