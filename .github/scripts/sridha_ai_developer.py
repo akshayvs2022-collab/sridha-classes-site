@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Create a reviewed website change from a task using Groq; never deploy directly."""
-import json, os, pathlib, subprocess, sys, urllib.request, urllib.error
+import json, os, pathlib, subprocess, sys, socket, time, urllib.request, urllib.error
 
 ROOT = pathlib.Path.cwd()
 TASK = os.environ.get("SRIDHA_TASK", "").strip()
 API_KEY = os.environ.get("GROQ_API_KEY", "")
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 MODE = os.environ.get("SRIDHA_MODE", "develop").strip().lower()
-MAX_CONTEXT = 90000
+MAX_CONTEXT = 45000
 ALLOWED = (".html", ".css", ".js", ".md", ".svg")
 BLOCKED_PREFIXES = (".github/", "supabase/", ".git/", "knowledge/", "node_modules/")
 
@@ -107,7 +107,7 @@ User task:
         payload = json.dumps({
             "model": model,
             "messages": messages,
-            "max_completion_tokens": 9000,
+            "max_completion_tokens": 3500,
             "stream": False
         }).encode()
         req = urllib.request.Request(
@@ -115,18 +115,28 @@ User task:
             data=payload,
             headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"}
         )
-        try:
-            with urllib.request.urlopen(req, timeout=120) as res:
-                result = json.loads(res.read())
-            provider_used = provider
+        for attempt in range(2):
+            try:
+                # Keep each attempt bounded so a slow provider cannot block the full fallback chain.
+                with urllib.request.urlopen(req, timeout=90) as res:
+                    result = json.loads(res.read())
+                provider_used = provider
+                break
+            except urllib.error.HTTPError as e:
+                detail = e.read(1000).decode(errors="replace")
+                last_error = provider + " API request failed: HTTP " + str(e.code) + " " + detail
+                print(provider + " unavailable (HTTP " + str(e.code) + "); trying next provider.")
+                break
+            except (urllib.error.URLError, TimeoutError, socket.timeout) as e:
+                reason = getattr(e, "reason", e)
+                last_error = provider + " connection/read timed out or failed: " + str(reason)
+                if attempt == 0:
+                    print(provider + " request timed out/failed; retrying once.")
+                    time.sleep(2)
+                else:
+                    print(provider + " timed out/failed twice; trying next provider.")
+        if result is not None:
             break
-        except urllib.error.HTTPError as e:
-            detail = e.read(1000).decode(errors="replace")
-            last_error = provider + " API request failed: HTTP " + str(e.code) + " " + detail
-            print(provider + " unavailable (HTTP " + str(e.code) + "); trying next provider.")
-        except urllib.error.URLError as e:
-            last_error = provider + " connection failed: " + str(e.reason)
-            print(provider + " connection failed; trying next provider.")
     if result is None:
         raise SystemExit("All configured AI providers failed. " + (last_error or "No provider API keys are configured."))
     print("AI provider used: " + provider_used)
