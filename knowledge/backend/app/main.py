@@ -1,4 +1,6 @@
-from contextlib import asynccontextmanager\nimport asyncio\nfrom fastapi import FastAPI,Depends,HTTPException,UploadFile,File,Query
+from contextlib import asynccontextmanager
+import asyncio
+from fastapi import FastAPI,Depends,HTTPException,UploadFile,File,Query
 from fastapi.middleware.cors import CORSMiddleware
 from uuid import uuid4
 from pathlib import Path
@@ -10,9 +12,22 @@ from .publish import router as publish_router
 from .jobs import router as jobs_router
 from .health import router as health_router
 from .observability import router as observability_router
-from .grafana_admin import router as grafana_admin_router\nfrom .ingestion import run_ingestion_worker
+from .grafana_admin import router as grafana_admin_router
+from .ingestion import run_ingestion_worker
 
-@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    worker_task = asyncio.create_task(run_ingestion_worker())\n    try:\n        yield\n    finally:\n        worker_task.cancel()\n        try:\n            await worker_task\n        except asyncio.CancelledError:\n            pass\n\napp=FastAPI(title="SRIDHA CLASSES Knowledge API",version="0.1.2",lifespan=lifespan)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    worker_task = asyncio.create_task(run_ingestion_worker())
+    try:
+        yield
+    finally:
+        worker_task.cancel()
+        try:
+            await worker_task
+        except asyncio.CancelledError:
+            pass
+
+app=FastAPI(title="SRIDHA CLASSES Knowledge API",version="0.1.2",lifespan=lifespan)
 origins=[x.strip() for x in settings.cors_origins.split(",") if x.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=True,allow_methods=["GET","POST"],allow_headers=["Authorization","Content-Type"])
 
