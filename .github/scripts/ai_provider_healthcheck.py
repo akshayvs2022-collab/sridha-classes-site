@@ -128,7 +128,8 @@ def main():
     results = []
     for provider in PROVIDERS:
         status, detail = check(provider)
-        model = provider["model"] if provider.get("key") else "not configured"
+        requirements_met = all(os.getenv(var, "").strip() for var in provider.get("requires", ()))
+        model = provider["model"] if provider.get("key") and requirements_met else "not configured"
         print(f'{provider["name"]}: {status} — {detail}')
         results.append((provider["name"], model, status, detail))
 
@@ -145,7 +146,10 @@ def main():
         )
 
     passed = sum(1 for _, _, status, _ in results if status == "PASS")
-    configured = sum(1 for item in PROVIDERS if item["key"])
+    configured = sum(
+        1 for item in PROVIDERS
+        if item["key"] and all(os.getenv(var, "").strip() for var in item.get("requires", ()))
+    )
     lines += [
         "",
         f"**Available providers: {passed}/{len(results)}**",
