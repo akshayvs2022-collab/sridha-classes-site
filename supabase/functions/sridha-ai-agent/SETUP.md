@@ -8,13 +8,12 @@ The Supabase Edge Function reads all provider credentials from Supabase Edge Fun
 2. Gemini Flash (`GEMINI_API_KEY`, default model `gemini-3.8-flash`)
 3. OpenRouter Free (`OPENROUTER_API_KEY`, default model `openrouter/free`)
 4. Cloudflare Workers AI (`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, default model `@cf/google/gemma-4-26b-a4b-it`)
-5. SambaNova Preview (`SAMBANOVA_API_KEY`, default model `gpt-oss-120b`; experimental only)
 6. Groq (`GROQ_API_KEY`)
 7. OpenAI (`OPENAI_API_KEY`)
 
-Optional model overrides: `GEMINI_FLASH_LITE_MODEL`, `GEMINI_FLASH_MODEL`, `OPENROUTER_MODEL`, `CLOUDFLARE_AI_MODEL`, `SAMBANOVA_MODEL`, `GROQ_MODEL`, `OPENAI_MODEL`.
+Optional model overrides: `GEMINI_FLASH_LITE_MODEL`, `GEMINI_FLASH_MODEL`, `OPENROUTER_MODEL`, `CLOUDFLARE_AI_MODEL`, `GROQ_MODEL`, `OPENAI_MODEL`.
 
-Only configure secrets for providers you have chosen to use. OpenRouter's free-model catalog and rate limits can change; `openrouter/free` dynamically selects an available free model. Cloudflare Workers AI has a daily free allocation subject to account/model eligibility. SambaNova's free tier is preview-only and must not be considered a production guarantee.
+Only configure secrets for providers you have chosen to use. OpenRouter's free-model catalog and rate limits can change; `openrouter/free` dynamically selects an available free model. Cloudflare Workers AI has a daily free allocation subject to account/model eligibility.
 
 ## Retry and fallback policy
 
