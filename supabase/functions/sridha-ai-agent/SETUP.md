@@ -8,8 +8,8 @@ The Supabase Edge Function reads all provider credentials from Supabase Edge Fun
 2. Gemini Flash (`GEMINI_API_KEY`, default model `gemini-3.8-flash`)
 3. OpenRouter Free (`OPENROUTER_API_KEY`, default model `openrouter/free`)
 4. Cloudflare Workers AI (`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, default model `@cf/google/gemma-4-26b-a4b-it`)
-6. Groq (`GROQ_API_KEY`)
-7. OpenAI (`OPENAI_API_KEY`)
+5. Groq (`GROQ_API_KEY`)
+6. OpenAI (`OPENAI_API_KEY`)
 
 Optional model overrides: `GEMINI_FLASH_LITE_MODEL`, `GEMINI_FLASH_MODEL`, `OPENROUTER_MODEL`, `CLOUDFLARE_AI_MODEL`, `GROQ_MODEL`, `OPENAI_MODEL`.
 
