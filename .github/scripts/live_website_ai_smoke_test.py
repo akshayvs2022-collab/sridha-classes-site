@@ -11,8 +11,8 @@ TEST_QUESTION = "Reply briefly in English: confirm that the SRIDHA Classes AI st
 
 def read_frontend_config():
     source = CONFIG_PATH.read_text(encoding="utf-8")
-    url = re.search(r'SUPABASE_URL:\\s*"([^"]+)"', source)
-    key = re.search(r'SUPABASE_ANON_KEY:\\s*"([^"]+)"', source)
+    url = re.search(r'SUPABASE_URL:\s*"([^"]+)"', source)
+    key = re.search(r'SUPABASE_ANON_KEY:\s*"([^"]+)"', source)
     if not url or not key:
         raise SystemExit("Live smoke test could not read the public Supabase configuration from assets/admin-config.js.")
     return url.group(1).rstrip("/"), key.group(1)
