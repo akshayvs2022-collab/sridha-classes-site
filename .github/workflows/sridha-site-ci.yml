@@ -47,6 +47,12 @@ jobs:
       - name: Check AI developer agent syntax
         run: python -m py_compile .github/scripts/sridha_ai_developer.py
 
+      - name: Check Supabase read-only tool syntax
+        run: python -m py_compile .github/scripts/supabase_readonly_tools.py
+
+      - name: Test Supabase read-only tool safety
+        run: python -m unittest discover -s .github/scripts -p 'test_supabase_readonly_tools.py' -v
+
       - name: Test SRIDHA AI mathematics accuracy protocol
         run: python -m unittest discover -s .github/scripts -p 'test_math_accuracy.py' -v
 
