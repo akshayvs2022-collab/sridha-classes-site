@@ -1,0 +1,85 @@
+name: SRIDHA AI Agent Recovery Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_recovery:
+        description: "Run staged provider, Supabase, and AI-agent recovery checks"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sridha-agent-recovery
+  cancel-in-progress: false
+
+jobs:
+  staged-recovery:
+    if: ${{ inputs.confirm_recovery == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Step 1 — Checkout production branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Step 2 — Prepare Python and validate scripts
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Step 3 — Check configuration without exposing secrets
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile .github/scripts/supabase_readonly_tools.py .github/scripts/supabase_live_read_diagnostic.py .github/scripts/supabase_agent_e2e_test.py
+          missing=()
+          [ -n "$SUPABASE_ANON_KEY" ] || missing+=("SUPABASE_ANON_KEY")
+          ai_count=0
+          [ -n "$GROQ_API_KEY" ] && ai_count=$((ai_count+1))
+          [ -n "$OPENAI_API_KEY" ] && ai_count=$((ai_count+1))
+          [ -n "$GEMINI_API_KEY" ] && ai_count=$((ai_count+1))
+          [ "$ai_count" -gt 0 ] || missing+=("at least one AI provider secret")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            printf 'Missing configuration: %s\n' "${missing[*]}"
+            exit 1
+          fi
+          echo "PASS: Supabase key configured; ${ai_count} AI provider secret(s) configured. Values were not displayed."
+
+      - name: Step 4 — Verify Supabase connectivity and RLS
+        env:
+          SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
+        run: python .github/scripts/supabase_live_read_diagnostic.py
+
+      - name: Step 5 — Run AI tool-selection, provider fallback, and grounded-answer test
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_MODEL: openai/gpt-oss-20b
+          SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
+        run: python .github/scripts/supabase_agent_e2e_test.py
+
+      - name: Step 6 — Publish safe recovery summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## SRIDHA AI Agent Recovery Pipeline"
+            echo "- Configuration validation, Supabase read-only diagnostic, and AI-agent E2E are executed as separate stages."
+            echo "- Provider credentials and database rows are never printed by this summary."
+            echo "- Review the individual step results above to identify the first failing stage."
+          } >> "$GITHUB_STEP_SUMMARY"
