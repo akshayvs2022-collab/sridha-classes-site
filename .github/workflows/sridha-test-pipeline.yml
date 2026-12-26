@@ -9,6 +9,7 @@ on:
       - "test-upsc-gs-15603.html"
       - "course-upsc-2027.html"
       - "scripts/validate-upsc-gs-test.cjs"
+      - "assets/test-runner.js"
       - ".github/workflows/sridha-test-pipeline.yml"
 
 permissions:
