@@ -6,8 +6,7 @@ import hashlib
 import logging
 import re
 from io import BytesIO
-from time import sleep
-from typing import Iterable
+from datetime import datetime, timedelta, timezone
 
 import fitz
 from docx import Document as DocxDocument
@@ -124,7 +123,6 @@ def process_one() -> bool:
         max_attempts = int(job.get("max_attempts") or 3)
         final = attempt >= max_attempts
         delay_seconds = min(3600, 30 * (2 ** max(0, attempt - 1)))
-        from datetime import datetime, timedelta, timezone
         next_attempt = None if final else (datetime.now(timezone.utc) + timedelta(seconds=delay_seconds)).isoformat()
         try:
             client.table("ingestion_jobs").update({
@@ -136,7 +134,7 @@ def process_one() -> bool:
             if final:
                 client.table("documents").update({"processing_status": "failed"}).eq("id", document_id).execute()
         except Exception:
-            logger.exception("Could not persist ingestion failure state")
+            logger.error("Could not persist ingestion failure state")
         return True
 
 
