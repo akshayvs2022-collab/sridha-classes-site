@@ -350,8 +350,10 @@
       else wrong += 1;
     }
 
-    var score = correct - wrong * PENALTY;
-    var percent = (score / TOTAL) * 100;
+    var MARKS_PER_QUESTION = typeof META.marksPerQuestion === "number" ? META.marksPerQuestion : 1;
+    var maxScore = TOTAL * MARKS_PER_QUESTION;
+    var score = (correct - wrong * PENALTY) * MARKS_PER_QUESTION;
+    var percent = maxScore ? (score / maxScore) * 100 : 0;
 
     form.querySelectorAll("input").forEach(function (input) {
       input.disabled = true;
@@ -360,7 +362,7 @@
     markOptions();
     renderReview(choices);
 
-    scoreFields.value.textContent = formatNumber(score) + " / " + TOTAL;
+    scoreFields.value.textContent = formatNumber(score) + " / " + formatNumber(maxScore);
     scoreFields.verdict.textContent = verdictFor(percent);
     scoreFields.correct.textContent = String(correct);
     scoreFields.wrong.textContent = String(wrong);
