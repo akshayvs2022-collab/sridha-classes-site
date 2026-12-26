@@ -62,6 +62,7 @@ def main():
         raise SystemExit("SRIDHA_TASK is required")
     if not API_KEY:
         raise SystemExit("GROQ_API_KEY GitHub Actions secret is missing")
+    OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "").strip()
     paths = run("git", "ls-files").splitlines()
     chunks, used = [], 0
     for name in paths:
@@ -85,16 +86,47 @@ Preserve existing behavior and visual language. Prefer minimal focused changes. 
 If the task is unsafe, ambiguous, or requires unavailable secrets/services, return exactly: CANNOT_IMPLEMENT: followed by a concise reason.
 User task:
 """ + TASK + "\n\nRepository context:\n" + "".join(chunks)
-    payload = json.dumps({"model": MODEL, "messages": [
+    messages = [
         {"role": "system", "content": "You are a senior web engineer. Output a valid unified diff only, or CANNOT_IMPLEMENT with reason. Never claim tests were run."},
         {"role": "user", "content": prompt}
-    ], "max_completion_tokens": 9000, "stream": False}).encode()
-    req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", data=payload, headers={"Authorization": "Bearer " + API_KEY, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=120) as res:
-            result = json.loads(res.read())
-    except urllib.error.HTTPError as e:
-        raise SystemExit("Groq API request failed: HTTP " + str(e.code) + " " + e.read(1000).decode(errors="replace"))
+    ]
+
+    def request_completion(url, api_key, model, provider):
+        payload = json.dumps({
+            "model": model,
+            "messages": messages,
+            "max_completion_tokens": 9000,
+            "stream": False
+        }).encode()
+        req = urllib.request.Request(
+            url,
+            data=payload,
+            headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as res:
+                return json.loads(res.read()), provider
+        except urllib.error.HTTPError as e:
+            detail = e.read(1000).decode(errors="replace")
+            if provider == "Groq" and (e.code == 403 or "1010" in detail):
+                print("Groq access was blocked (HTTP 403 / 1010); trying OpenAI fallback.")
+                if not OPENAI_API_KEY:
+                    raise SystemExit("Groq returned HTTP 403 / 1010 and OPENAI_API_KEY is not configured in GitHub Actions secrets.")
+                return request_completion(
+                    "https://api.openai.com/v1/chat/completions",
+                    OPENAI_API_KEY,
+                    "gpt-4.1-mini",
+                    "OpenAI"
+                )
+            raise SystemExit(provider + " API request failed: HTTP " + str(e.code) + " " + detail)
+
+    result, provider_used = request_completion(
+        "https://api.groq.com/openai/v1/chat/completions",
+        API_KEY,
+        MODEL,
+        "Groq"
+    )
+    print("AI provider used: " + provider_used)
     answer = (result.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
     if answer.startswith("CANNOT_IMPLEMENT:"):
         raise SystemExit(answer)
