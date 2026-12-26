@@ -91,7 +91,19 @@ User task:
         {"role": "user", "content": prompt}
     ]
 
-    def request_completion(url, api_key, model, provider):
+    providers = [
+        ("Groq", "https://api.groq.com/openai/v1/chat/completions", API_KEY, MODEL),
+        ("OpenAI", "https://api.openai.com/v1/chat/completions", OPENAI_API_KEY, "gpt-4.1-mini"),
+        ("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+         os.environ.get("GEMINI_API_KEY", "").strip(), "gemini-2.5-flash"),
+    ]
+    last_error = None
+    result = None
+    provider_used = None
+    for provider, url, api_key, model in providers:
+        if not api_key:
+            print(provider + " skipped: API key secret is not configured.")
+            continue
         payload = json.dumps({
             "model": model,
             "messages": messages,
@@ -105,27 +117,18 @@ User task:
         )
         try:
             with urllib.request.urlopen(req, timeout=120) as res:
-                return json.loads(res.read()), provider
+                result = json.loads(res.read())
+            provider_used = provider
+            break
         except urllib.error.HTTPError as e:
             detail = e.read(1000).decode(errors="replace")
-            if provider == "Groq" and (e.code == 403 or "1010" in detail):
-                print("Groq access was blocked (HTTP 403 / 1010); trying OpenAI fallback.")
-                if not OPENAI_API_KEY:
-                    raise SystemExit("Groq returned HTTP 403 / 1010 and OPENAI_API_KEY is not configured in GitHub Actions secrets.")
-                return request_completion(
-                    "https://api.openai.com/v1/chat/completions",
-                    OPENAI_API_KEY,
-                    "gpt-4.1-mini",
-                    "OpenAI"
-                )
-            raise SystemExit(provider + " API request failed: HTTP " + str(e.code) + " " + detail)
-
-    result, provider_used = request_completion(
-        "https://api.groq.com/openai/v1/chat/completions",
-        API_KEY,
-        MODEL,
-        "Groq"
-    )
+            last_error = provider + " API request failed: HTTP " + str(e.code) + " " + detail
+            print(provider + " unavailable (HTTP " + str(e.code) + "); trying next provider.")
+        except urllib.error.URLError as e:
+            last_error = provider + " connection failed: " + str(e.reason)
+            print(provider + " connection failed; trying next provider.")
+    if result is None:
+        raise SystemExit("All configured AI providers failed. " + (last_error or "No provider API keys are configured."))
     print("AI provider used: " + provider_used)
     answer = (result.get("choices", [{}])[0].get("message", {}).get("content") or "").strip()
     if answer.startswith("CANNOT_IMPLEMENT:"):
