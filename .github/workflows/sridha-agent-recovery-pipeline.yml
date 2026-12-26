@@ -40,7 +40,7 @@ jobs:
             .github/scripts/supabase_readonly_tools.py \
             .github/scripts/supabase_live_read_diagnostic.py \
             .github/scripts/supabase_agent_e2e_test.py \
-            .github/scripts/test_supabase_agent_e2e.py \\
+            .github/scripts/test_supabase_agent_e2e.py \
             .github/scripts/live_website_ai_smoke_test.py
           echo "PASS: all Python scripts compile."
 
