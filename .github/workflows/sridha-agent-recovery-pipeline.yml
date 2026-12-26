@@ -27,12 +27,23 @@ jobs:
         with:
           ref: main
 
-      - name: Step 2 — Prepare Python and validate scripts
+      - name: Step 2 — Prepare Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Step 3 — Check configuration without exposing secrets
+      - name: Step 3 — Compile Python scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            .github/scripts/supabase_readonly_tools.py \
+            .github/scripts/supabase_live_read_diagnostic.py \
+            .github/scripts/supabase_agent_e2e_test.py \
+            .github/scripts/test_supabase_agent_e2e.py
+          echo "PASS: all Python scripts compile."
+
+      - name: Step 4 — Check configuration without exposing secrets
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -41,28 +52,33 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m py_compile .github/scripts/supabase_readonly_tools.py .github/scripts/supabase_live_read_diagnostic.py .github/scripts/supabase_agent_e2e_test.py .github/scripts/test_supabase_agent_e2e.py\n          python -m unittest .github/scripts/test_supabase_agent_e2e.py -v
           missing=()
-          [ -n "$SUPABASE_ANON_KEY" ] || missing+=("SUPABASE_ANON_KEY")
+          if [ -z "$SUPABASE_ANON_KEY" ]; then missing+=("SUPABASE_ANON_KEY"); fi
           ai_count=0
-          [ -n "$GROQ_API_KEY" ] && ai_count=$((ai_count+1))
-          [ -n "$OPENAI_API_KEY" ] && ai_count=$((ai_count+1))
-          [ -n "$GEMINI_API_KEY" ] && ai_count=$((ai_count+1))
-          [ "$ai_count" -gt 0 ] || missing+=("at least one AI provider secret")
+          if [ -n "$GROQ_API_KEY" ]; then ai_count=$((ai_count+1)); fi
+          if [ -n "$OPENAI_API_KEY" ]; then ai_count=$((ai_count+1)); fi
+          if [ -n "$GEMINI_API_KEY" ]; then ai_count=$((ai_count+1)); fi
+          if [ "$ai_count" -eq 0 ]; then missing+=("at least one AI provider secret"); fi
           if [ "${#missing[@]}" -gt 0 ]; then
             printf 'Missing configuration: %s\n' "${missing[*]}"
             exit 1
           fi
           echo "PASS: Supabase key configured; ${ai_count} AI provider secret(s) configured. Values were not displayed."
 
-      - name: Step 4 — Verify Supabase connectivity and RLS
+      - name: Step 5 — Run AI tool-selection unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python .github/scripts/test_supabase_agent_e2e.py -v
+
+      - name: Step 6 — Verify Supabase connectivity and RLS
         env:
           SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
         run: python .github/scripts/supabase_live_read_diagnostic.py
 
-      - name: Step 5 — Run AI tool-selection, provider fallback, and grounded-answer test
+      - name: Step 7 — Run AI tool-selection, provider fallback, and grounded-answer test
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -73,13 +89,13 @@ jobs:
           SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
         run: python .github/scripts/supabase_agent_e2e_test.py
 
-      - name: Step 6 — Publish safe recovery summary
+      - name: Step 8 — Publish safe recovery summary
         if: always()
         shell: bash
         run: |
           {
             echo "## SRIDHA AI Agent Recovery Pipeline"
-            echo "- Configuration validation, Supabase read-only diagnostic, and AI-agent E2E are executed as separate stages."
-            echo "- Provider credentials and database rows are never printed by this summary."
-            echo "- Review the individual step results above to identify the first failing stage."
+            echo "- Python compilation, configuration, unit tests, Supabase RLS, and live AI E2E are isolated stages."
+            echo "- Provider credentials and database rows are not printed in this summary."
+            echo "- Review the individual step results to identify the first failing stage."
           } >> "$GITHUB_STEP_SUMMARY"
