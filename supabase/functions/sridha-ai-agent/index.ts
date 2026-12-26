@@ -69,6 +69,7 @@ async function callProvider(
   config: ProviderConfig,
   messages: ChatMessage[],
   maxTokens: number,
+  deadline: number,
 ): Promise<ProviderResult> {
   const body: Record<string, unknown> = {
     model: config.model,
@@ -81,6 +82,10 @@ async function callProvider(
   // One retry is reserved for transient server/network failures only. Credential,
   // permission, missing-model and quota errors immediately advance to the next provider.
   for (let attempt = 0; attempt < 2; attempt++) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 250) {
+      return { answer: "", status: 503, error: "global_provider_budget_exhausted", provider: config.name };
+    }
     const startedAt = Date.now();
     try {
       const response = await fetch(config.url, {
@@ -91,7 +96,7 @@ async function callProvider(
           ...(config.headers || {}),
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(Math.min(8_000, remainingMs)),
       });
       const raw = await response.text();
       const elapsedMs = Date.now() - startedAt;
@@ -105,8 +110,8 @@ async function callProvider(
           elapsed_ms: elapsedMs,
         });
         const retryAfterMs = parseRetryAfter(response.headers.get("retry-after"));
-        if (attempt === 0 && transientStatuses.has(response.status)) {
-          const pause = Math.min(retryAfterMs ?? 500, 1_000);
+        if (attempt === 0 && transientStatuses.has(response.status) && deadline - Date.now() > 750) {
+          const pause = Math.min(retryAfterMs ?? 350, 350);
           await new Promise(resolve => setTimeout(resolve, pause));
           continue;
         }
@@ -249,6 +254,7 @@ function providerConfigs(): ProviderConfig[] {
 }
 
 async function callAI(messages: ChatMessage[], maxTokens: number): Promise<ProviderResult> {
+  const deadline = Date.now() + 55_000;
   const configs = providerConfigs();
   if (configs.length === 0) {
     return { answer: "", status: 503, error: "no_provider_secrets_configured", provider: "none" };
@@ -256,7 +262,11 @@ async function callAI(messages: ChatMessage[], maxTokens: number): Promise<Provi
   const failures: string[] = [];
   let lastStatus = 503;
   for (const config of configs) {
-    const result = await callProvider(config, messages, maxTokens);
+    if (deadline - Date.now() <= 250) {
+      failures.push(config.name + ":global_provider_budget_exhausted");
+      break;
+    }
+    const result = await callProvider(config, messages, maxTokens, deadline);
     if (result.answer) return result;
     lastStatus = result.status || 503;
     failures.push(config.name + ":" + result.error);
