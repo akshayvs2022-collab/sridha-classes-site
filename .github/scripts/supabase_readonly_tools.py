@@ -23,7 +23,7 @@ def execute_supabase_read_calls(raw, max_calls=2):
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 25: raise SystemExit('Supabase limit must be 1..25.')
         query = urllib.parse.urlencode({'select': ','.join(cols), 'limit': str(limit)})
         url = base + '/rest/v1/' + urllib.parse.quote(table, safe='') + '?' + query
-        req = urllib.request.Request(url, headers={'apikey': key, 'Authorization': 'Bearer ' + key, 'Accept': 'application/json'}, method='GET')
+        req = urllib.request.Request(url, headers={'apikey': key, 'Accept': 'application/json'}, method='GET')
         try:
             with urllib.request.urlopen(req, timeout=15) as response: rows = json.loads(response.read())
         except urllib.error.HTTPError as exc: raise SystemExit('Supabase read failed HTTP ' + str(exc.code) + '; verify anon-key RLS SELECT policy.')
