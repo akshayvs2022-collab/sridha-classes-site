@@ -7,7 +7,8 @@ def execute_supabase_read_calls(raw, max_calls=2):
     if not base or not key or not allow:
         print('Supabase read tools disabled: URL, anon key, or explicit table allowlist missing.')
         return []
-    if not base.startswith('https://'): raise SystemExit('Supabase URL must use HTTPS.')
+    if not base.startswith('https://'):
+        raise SystemExit('Supabase URL must use HTTPS.')
     try: payload = json.loads(raw)
     except json.JSONDecodeError as exc: raise SystemExit('Supabase tool JSON invalid: ' + str(exc))
     calls = payload.get('tool_calls') if isinstance(payload, dict) else None
@@ -19,7 +20,8 @@ def execute_supabase_read_calls(raw, max_calls=2):
         if not isinstance(args, dict): raise SystemExit('Supabase arguments must be an object.')
         table, cols, limit = args.get('table'), args.get('columns', ['id']), args.get('limit', 10)
         if not isinstance(table, str) or table not in allow: raise SystemExit('Supabase table is not allowlisted.')
-        if not isinstance(cols, list) or not cols or len(cols) > 12 or any(not isinstance(x, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', x) for x in cols): raise SystemExit('Supabase columns invalid.')
+        valid_columns = isinstance(cols, list) and bool(cols) and len(cols) <= 12 and (cols == ['*'] or all(isinstance(x, str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', x) for x in cols))
+        if not valid_columns: raise SystemExit('Supabase columns invalid.')
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 25: raise SystemExit('Supabase limit must be 1..25.')
         query = urllib.parse.urlencode({'select': ','.join(cols), 'limit': str(limit)})
         url = base + '/rest/v1/' + urllib.parse.quote(table, safe='') + '?' + query

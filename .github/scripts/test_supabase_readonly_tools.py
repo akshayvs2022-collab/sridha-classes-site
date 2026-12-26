@@ -29,7 +29,13 @@ class SupabaseReadonlyToolTests(unittest.TestCase):
         self.assertEqual(opened.call_args.args[0].get_header('Apikey'),'anon-test')
         self.assertIsNone(opened.call_args.args[0].get_header('Authorization'))
     def test_caps_tool_calls(self):
-        raw=json.dumps({'tool_calls':[{'name':'supabase.read_table','arguments':{} }]*3})
+        raw=json.dumps({'tool_calls':[{'name':'supabase.read_table','arguments':{}}]*3})
         with self.assertRaises(SystemExit): execute_supabase_read_calls(raw)
+    def test_allows_star_only_for_columns(self):
+        response=Mock(); response.__enter__=Mock(return_value=response); response.__exit__=Mock(return_value=False); response.read.return_value=b'[]'
+        raw=json.dumps({'tool_calls':[{'name':'supabase.read_table','arguments':{'table':'public_faq','columns':['*'],'limit':1}}]})
+        with patch('supabase_readonly_tools.urllib.request.urlopen',return_value=response) as opened:
+            execute_supabase_read_calls(raw)
+        self.assertIn('select=%2A', opened.call_args.args[0].full_url)
 
 if __name__ == '__main__': unittest.main()

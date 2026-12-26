@@ -1,0 +1,38 @@
+name: SRIDHA Supabase Read-only Diagnostic
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_read_only:
+        description: "Confirm this performs only bounded SELECT requests"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-read-diagnostic:
+    if: ${{ inputs.confirm_read_only == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify diagnostic script
+        run: python -m py_compile .github/scripts/supabase_readonly_tools.py .github/scripts/supabase_live_read_diagnostic.py
+      - name: Test read-only helper
+        run: python -m unittest discover -s .github/scripts -p 'test_supabase_readonly_tools.py' -v
+      - name: Run bounded Supabase SELECT checks
+        env:
+          SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
+        run: python .github/scripts/supabase_live_read_diagnostic.py
