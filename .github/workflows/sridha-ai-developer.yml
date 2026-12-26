@@ -92,6 +92,7 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SRIDHA_TASK_FILE: ${{ runner.temp }}/sridha-task.txt
           SRIDHA_MODE: ${{ steps.mode.outputs.mode }}
           GROQ_MODEL: openai/gpt-oss-20b
