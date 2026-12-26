@@ -1,0 +1,29 @@
+name: SRIDHA UPSC Test Pipeline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "assets/test-upsc-gs-15603.js"
+      - "test-upsc-gs-15603.html"
+      - "course-upsc-2027.html"
+      - "scripts/validate-upsc-gs-test.cjs"
+      - ".github/workflows/sridha-test-pipeline.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-upsc-gs-test:
+    name: Validate 100-question UPSC GS test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate question data and page wiring
+        run: node scripts/validate-upsc-gs-test.cjs
