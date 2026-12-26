@@ -44,6 +44,9 @@ jobs:
       - name: Check AI runtime diagnostic syntax
         run: python -m py_compile .github/scripts/ai_workflow_runtime_diagnostic.py
 
+      - name: Test SRIDHA AI mathematics accuracy protocol
+        run: python -m unittest discover -s .github/scripts -p 'test_math_accuracy.py' -v
+
       - name: Check Stage 1 diagnostic program syntax
         run: python -m py_compile .github/scripts/stage1_quick_diagnostic.py .github/scripts/stage1_supabase_dispatch_check.py .github/scripts/stage1_e2e_verification.py .github/scripts/stage1_dispatch_preflight.py .github/scripts/stage1_dispatch_rank_diagnostic.py .github/scripts/stage1_dispatch_residual_diagnostic.py
 
