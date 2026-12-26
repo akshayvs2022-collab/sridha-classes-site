@@ -13,6 +13,7 @@
 .agent-chat{min-height:590px;display:flex;flex-direction:column;overflow:hidden}.agent-chat-head{padding:1rem 1.2rem;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:1rem}.agent-chat-head strong{color:var(--green-900)}.agent-chat-head small{display:block;color:var(--muted)}.agent-status{font-size:.8rem;color:var(--muted)}
 .agent-messages{padding:1.2rem;display:flex;flex-direction:column;gap:.9rem;min-height:350px;max-height:56vh;overflow:auto;background:#fdfcf9}.agent-welcome{max-width:650px;margin:auto;text-align:center;padding:2rem 1rem}.agent-welcome .agent-mark{width:52px;height:52px;border-radius:16px;margin:0 auto 1rem;display:grid;place-items:center;background:var(--green);color:#fff;font-weight:800;font-size:1.3rem}.agent-welcome h2{color:var(--green-900);font-size:1.35rem}.agent-welcome p{color:var(--muted)}
 .agent-message{max-width:min(86%,760px);padding:.85rem 1rem;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.agent-message.user{align-self:flex-end;background:var(--green);color:#fff;border-bottom-right-radius:4px}.agent-message.assistant{align-self:flex-start;background:#fff;border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:4px}.agent-message .role{display:block;font-size:.72rem;font-weight:700;opacity:.72;margin-bottom:.25rem}
+.agent-answer-actions{display:flex;justify-content:flex-end;margin-top:.75rem}.agent-copy-button{border:1px solid var(--line);border-radius:7px;background:#f8faf7;color:var(--green-900);padding:.38rem .65rem;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}.agent-copy-button:focus-visible{outline:2px solid var(--green);outline-offset:2px}.agent-copy-button:disabled{opacity:.6;cursor:wait}
 .agent-composer{padding:1rem;border-top:1px solid var(--line);background:#fff}.agent-composer textarea{width:100%;min-height:82px;max-height:180px;resize:vertical;padding:.8rem .9rem;border:1px solid #cbd5cb;border-radius:10px;font:inherit;color:var(--ink)}.agent-composer textarea:focus{outline:2px solid var(--green);outline-offset:1px}.agent-compose-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:.6rem}.agent-hint{font-size:.78rem;color:var(--muted)}.agent-send{border:0;border-radius:9px;background:var(--green);color:#fff;padding:.7rem 1.2rem;font:inherit;font-weight:700;cursor:pointer}.agent-send:disabled{opacity:.55;cursor:wait}.agent-feedback{min-height:24px;margin:.45rem 0 0;font-size:.86rem;color:var(--muted)}.agent-feedback.error{color:#a12d20}.provider-health-card{margin-top:1rem;padding:.85rem;border:1px solid var(--line);border-radius:10px;background:#f8faf7}.provider-health-card strong{display:block;color:var(--green-900);font-size:.9rem}.provider-health-card p{font-size:.78rem;color:var(--muted);margin:.35rem 0 .65rem}.provider-health-button{width:100%;border:0;border-radius:8px;padding:.65rem .75rem;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}.provider-health-button:disabled{opacity:.55;cursor:wait}.provider-health-result{font-size:.78rem;color:var(--muted);margin:.5rem 0 0;overflow-wrap:anywhere}.agent-suggestions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:1rem}.agent-suggestions button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:.45rem .75rem;color:var(--green-900);font:inherit;font-size:.82rem;cursor:pointer}
 @media(max-width:760px){.agent-layout{grid-template-columns:1fr}.agent-sidebar{order:2}.agent-chat{min-height:560px}.agent-session-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:200px}.agent-messages{max-height:52vh}.agent-message{max-width:94%}.agent-intro{padding-top:1.4rem}}
 </style></head>
@@ -76,7 +77,30 @@ async function renderRichContent(target,content){
   }
   try{if(window.MathJax?.startup?.promise){await window.MathJax.startup.promise;await window.MathJax.typesetPromise([target]);}}catch(error){console.warn("MathJax typesetting failed",error);}
 }
-function appendAssistantMessage(box,content){const node=safe("article","","agent-message assistant");node.append(safe("span","SRIDHA AI","role"));const body=document.createElement("div");body.className="agent-rich-content";renderRichContent(body,content);node.append(body);box.append(node);return node;}
+function appendAssistantMessage(box,content){
+  const node=safe("article","","agent-message assistant");node.append(safe("span","SRIDHA AI","role"));
+  const body=document.createElement("div");body.className="agent-rich-content";renderRichContent(body,content);node.append(body);
+  const actions=document.createElement("div");actions.className="agent-answer-actions";
+  const copy=safe("button","Copy answer","agent-copy-button");copy.type="button";
+  copy.addEventListener("click",async()=>{
+    const original=String(content||""),html=body.innerHTML;
+    copy.disabled=true;copy.textContent="Copying…";
+    try{
+      if(navigator.clipboard?.write&&window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain":new Blob([original],{type:"text/plain"}),
+          "text/html":new Blob([html],{type:"text/html"})
+        })]);
+      }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(original);}
+      else{throw new Error("Clipboard API unavailable");}
+      copy.textContent="Copied ✓";
+    }catch(error){
+      try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(original);copy.textContent="Copied (text) ✓";}else{throw error;}}
+      catch(fallbackError){copy.textContent="Copy unavailable";console.warn("Copy answer failed",fallbackError);}
+    }finally{copy.disabled=false;setTimeout(()=>{copy.textContent="Copy answer";},1800);}
+  });
+  actions.append(copy);node.append(actions);box.append(node);return node;
+}
 function renderMessages(rows){const box=$("messages");box.replaceChildren();if(!rows.length){const welcome=safe("div","","agent-welcome");welcome.innerHTML='<div class="agent-mark">AI</div><h2>What would you like to learn today?</h2><p>Ask in Hindi or English. I will explain step by step.</p>';box.append(welcome);return;}rows.forEach(row=>{if(row.role==="assistant"){appendAssistantMessage(box,row.content);}else{const node=safe("article",row.content,"agent-message user");node.append(safe("span","You","role"));box.append(node);}});box.scrollTop=box.scrollHeight;}
 async function loadSessions(){if(!user||!user.id)throw new Error("Your account could not be identified. Please sign in again.");const r=await p.client.from("ai_learning_sessions").select("id,title,subject,created_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(30);if(r.error)throw r.error;const list=$("session-list");list.replaceChildren();if(!r.data.length){list.append(safe("p","No saved sessions yet.","agent-status"));return;}r.data.forEach(s=>{const b=safe("button",s.title||"Learning session","agent-session"+(currentSession===s.id?" active":""));b.type="button";b.append(safe("small",(s.subject||"General")+" · "+new Date(s.created_at).toLocaleDateString()));b.addEventListener("click",()=>openSession(s.id));list.append(b);});}
 async function createSession(){if(!user||!user.id)throw new Error("Your account is not ready. Please sign in again, then reload this page.");const r=await p.client.from("ai_learning_sessions").insert({user_id:user.id,title:"New learning session",subject:"General"}).select("id,title,subject").single();if(r.error)throw r.error;currentSession=r.data.id;$("chat-title").textContent=r.data.title;$("chat-subject").textContent=r.data.subject;renderMessages([]);await loadSessions();$("question").focus();}
