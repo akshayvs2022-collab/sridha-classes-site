@@ -71,7 +71,7 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             printf '%s' "$INPUT_TASK" > "$RUNNER_TEMP/sridha-task.txt"
           else
-            printf '%s\n%s' "$ISSUE_TITLE" "$ISSUE_BODY" > "$RUNNER_TEMP/sridha-task.txt"
+            printf '%s\\n%s' "$ISSUE_TITLE" "$ISSUE_BODY" > "$RUNNER_TEMP/sridha-task.txt"
           fi
 
       - name: Verify GitHub Actions runtime event
@@ -95,9 +95,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          SRIDHA_SUPABASE_READ_TABLES: ${{ vars.SRIDHA_SUPABASE_READ_TABLES }}
+          SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
           SRIDHA_TASK_FILE: ${{ runner.temp }}/sridha-task.txt
           SRIDHA_MODE: ${{ steps.mode.outputs.mode }}
           GROQ_MODEL: openai/gpt-oss-20b
