@@ -26,6 +26,8 @@ class SupabaseReadonlyToolTests(unittest.TestCase):
             result=execute_supabase_read_calls(raw)
         self.assertEqual(result[0]['rows'], [{'id':1}])
         self.assertEqual(opened.call_args.args[0].get_method(),'GET')
+        self.assertEqual(opened.call_args.args[0].get_header('Apikey'),'anon-test')
+        self.assertIsNone(opened.call_args.args[0].get_header('Authorization'))
     def test_caps_tool_calls(self):
         raw=json.dumps({'tool_calls':[{'name':'supabase.read_table','arguments':{} }]*3})
         with self.assertRaises(SystemExit): execute_supabase_read_calls(raw)
