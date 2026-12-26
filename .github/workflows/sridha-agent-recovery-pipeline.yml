@@ -32,7 +32,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Step 3 — Check configuration without exposing secrets
+      - name: Step 3 — Compile Python scripts
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            .github/scripts/supabase_readonly_tools.py \
+            .github/scripts/supabase_live_read_diagnostic.py \
+            .github/scripts/supabase_agent_e2e_test.py \
+            .github/scripts/test_supabase_agent_e2e.py
+
+      - name: Step 4 — Check configuration without exposing secrets
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -41,7 +50,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m py_compile .github/scripts/supabase_readonly_tools.py .github/scripts/supabase_live_read_diagnostic.py .github/scripts/supabase_agent_e2e_test.py .github/scripts/test_supabase_agent_e2e.py\n          python -m unittest .github/scripts/test_supabase_agent_e2e.py -v
           missing=()
           [ -n "$SUPABASE_ANON_KEY" ] || missing+=("SUPABASE_ANON_KEY")
           ai_count=0
@@ -50,10 +58,33 @@ jobs:
           [ -n "$GEMINI_API_KEY" ] && ai_count=$((ai_count+1))
           [ "$ai_count" -gt 0 ] || missing+=("at least one AI provider secret")
           if [ "${#missing[@]}" -gt 0 ]; then
-            printf 'Missing configuration: %s\n' "${missing[*]}"
+            printf 'Missing configuration: %s\\n' "${missing[*]}"
             exit 1
           fi
           echo "PASS: Supabase key configured; ${ai_count} AI provider secret(s) configured. Values were not displayed."
+
+      - name: Step 5 — Run AI tool-selection unit tests
+        run: python .github/scripts/test_supabase_agent_e2e.py -v
+
+      - name: Step 6 — Verify Supabase connectivity and RLS
+        env:
+          SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
+        run: python .github/scripts/supabase_live_read_diagnostic.py
+
+      - name: Step 7 — Run AI tool-selection, provider fallback, and grounded-answer test
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_MODEL: openai/gpt-oss-20b
+          SUPABASE_URL: https://hqeihrfdcaxwctdnlpev.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SRIDHA_SUPABASE_READ_TABLES: domains,topics,knowledge_records,record_topics
+        run: python .github/scripts/supabase_agent_e2e_test.py
+
+      - name: Step 8 — Publish safe recovery summary
 
       - name: Step 4 — Verify Supabase connectivity and RLS
         env:
