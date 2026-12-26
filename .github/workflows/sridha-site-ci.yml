@@ -44,6 +44,9 @@ jobs:
       - name: Check AI runtime diagnostic syntax
         run: python -m py_compile .github/scripts/ai_workflow_runtime_diagnostic.py
 
+      - name: Check AI developer agent syntax
+        run: python -m py_compile .github/scripts/sridha_ai_developer.py
+
       - name: Test SRIDHA AI mathematics accuracy protocol
         run: python -m unittest discover -s .github/scripts -p 'test_math_accuracy.py' -v
 
