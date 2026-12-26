@@ -1,20 +1,32 @@
-# SRIDHA AI Agent setup
+# SRIDHA AI Agent — provider configuration
 
-The AI Agent page is `ai-agent.html`. It uses Supabase Auth and the existing private `ai_learning_sessions` / `ai_learning_messages` tables. The server-side function is deployed as `sridha-ai-agent`.
+The Supabase Edge Function reads all provider credentials from Supabase Edge Function secrets. GitHub Actions secrets do **not** automatically become available in Supabase.
 
-## Required provider secret
+## Provider order
 
-The function expects `OPENAI_API_KEY` as a Supabase Edge Function secret. Never place this key in browser JavaScript, `assets/admin-config.js`, or Git.
+1. Gemini Flash-Lite (`GEMINI_API_KEY`, default model `gemini-3.5-flash-lite`)
+2. Gemini Flash (`GEMINI_API_KEY`, default model `gemini-3.8-flash`)
+3. OpenRouter Free (`OPENROUTER_API_KEY`, default model `openrouter/free`)
+4. Cloudflare Workers AI (`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, default model `@cf/google/gemma-4-26b-a4b-it`)
+5. SambaNova Preview (`SAMBANOVA_API_KEY`, default model `gpt-oss-120b`; experimental only)
+6. Groq (`GROQ_API_KEY`)
+7. OpenAI (`OPENAI_API_KEY`)
 
-1. Open the [Supabase Edge Function Secrets page](https://supabase.com/dashboard/project/hqeihrfdcaxwctdnlpev/functions/secrets).
-2. Add secret name `OPENAI_API_KEY` and paste the OpenAI API key as its value.
-3. Save. Supabase makes new secrets available to deployed functions without a redeploy.
-4. Sign in to the website at `account.html`, then open `ai-agent.html` and send a test question.
+Optional model overrides: `GEMINI_FLASH_LITE_MODEL`, `GEMINI_FLASH_MODEL`, `OPENROUTER_MODEL`, `CLOUDFLARE_AI_MODEL`, `SAMBANOVA_MODEL`, `GROQ_MODEL`, `OPENAI_MODEL`.
 
-## Security and behavior
+Only configure secrets for providers you have chosen to use. OpenRouter's free-model catalog and rate limits can change; `openrouter/free` dynamically selects an available free model. Cloudflare Workers AI has a daily free allocation subject to account/model eligibility. SambaNova's free tier is preview-only and must not be considered a production guarantee.
 
-- The Edge Function requires a valid Supabase user JWT (`verify_jwt: true`).
-- It checks that the requested learning session belongs to the signed-in user.
-- User and assistant messages are stored through the user's authenticated Supabase client and existing row-level security policies.
-- The OpenAI key is read only by the Edge Function.
-- The function returns a setup error until the provider secret is configured.
+## Retry and fallback policy
+
+- Missing optional credentials: skip provider.
+- HTTP 401/403/404/429: do not repeat request; continue to next provider.
+- HTTP 408/425/500/502/503/504: retry once with a short bounded delay, then continue.
+- Network error or request timeout: retry once, then continue.
+- Invalid JSON or empty answer: continue to next provider.
+- Never return provider response bodies or credentials to the browser.
+
+The student authentication, guest access restrictions, learning-session ownership checks and message persistence remain in the Edge Function. The provider health-check workflow tests GitHub Actions secrets only; it does not prove that matching Supabase secrets exist.
+
+## Current credential verification
+
+No provider secret values are present in source control. Secret presence in Supabase must be verified by a safe provider-invocation check after a secret has been configured. The connected Supabase management interface does not provide a secret-listing action.
