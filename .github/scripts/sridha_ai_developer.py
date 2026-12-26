@@ -95,7 +95,7 @@ User task:
         ("Groq", "https://api.groq.com/openai/v1/chat/completions", API_KEY, MODEL),
         ("OpenAI", "https://api.openai.com/v1/chat/completions", OPENAI_API_KEY, "gpt-4.1-mini"),
         ("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-         os.environ.get("GEMINI_API_KEY", "").strip(), "gemini-2.5-flash"),
+         os.environ.get("GEMINI_API_KEY", "").strip(), "gemini-3.8-flash"),
     ]
     last_error = None
     result = None
