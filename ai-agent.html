@@ -61,7 +61,21 @@ async function runProviderHealthCheck(){
   finally{button.disabled=false;button.textContent="Run provider check";}
 }
 $("provider-healthcheck-button").addEventListener("click",runProviderHealthCheck);
-function renderRichContent(target,content){const raw=window.marked?window.marked.parse(String(content||""),{breaks:true,gfm:true}):String(content||"").replace(/\\n/g,"<br>");target.innerHTML=window.DOMPurify?window.DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}}):safe("span",content).textContent;if(window.MathJax?.typesetPromise){window.MathJax.typesetPromise([target]).catch(()=>{});}}
+async function renderRichContent(target,content){
+  const source=String(content||""),math=[];
+  const protectedSource=source.replace(/\\\\\\\\\\\\[\\\\s\\\\S]*?\\\\\\\\\\\\]|\\\\\\\\\\\\([\\\\s\\\\S]*?\\\\\\\\\\\\)|\\$\\$[\\\\s\\\\S]*?\\$\\$/g,match=>{
+    const token="SRIDHAMATHPLACEHOLDER"+math.length+"END";math.push({token,match});return token;
+  });
+  const raw=window.marked?window.marked.parse(protectedSource,{breaks:true,gfm:true}):protectedSource.replace(/\\n/g,"<br>");
+  target.innerHTML=window.DOMPurify?window.DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}}):safe("span",protectedSource).textContent;
+  const walker=document.createTreeWalker(target,NodeFilter.SHOW_TEXT);let textNode;
+  while((textNode=walker.nextNode())){
+    let value=textNode.nodeValue,changed=false;
+    for(const item of math){if(value.includes(item.token)){value=value.replace(item.token,item.match);changed=true;}}
+    if(changed)textNode.nodeValue=value;
+  }
+  try{if(window.MathJax?.startup?.promise){await window.MathJax.startup.promise;await window.MathJax.typesetPromise([target]);}}catch(error){console.warn("MathJax typesetting failed",error);}
+}
 function appendAssistantMessage(box,content){const node=safe("article","","agent-message assistant");node.append(safe("span","SRIDHA AI","role"));const body=document.createElement("div");body.className="agent-rich-content";renderRichContent(body,content);node.append(body);box.append(node);return node;}
 function renderMessages(rows){const box=$("messages");box.replaceChildren();if(!rows.length){const welcome=safe("div","","agent-welcome");welcome.innerHTML='<div class="agent-mark">AI</div><h2>What would you like to learn today?</h2><p>Ask in Hindi or English. I will explain step by step.</p>';box.append(welcome);return;}rows.forEach(row=>{if(row.role==="assistant"){appendAssistantMessage(box,row.content);}else{const node=safe("article",row.content,"agent-message user");node.append(safe("span","You","role"));box.append(node);}});box.scrollTop=box.scrollHeight;}
 async function loadSessions(){if(!user||!user.id)throw new Error("Your account could not be identified. Please sign in again.");const r=await p.client.from("ai_learning_sessions").select("id,title,subject,created_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(30);if(r.error)throw r.error;const list=$("session-list");list.replaceChildren();if(!r.data.length){list.append(safe("p","No saved sessions yet.","agent-status"));return;}r.data.forEach(s=>{const b=safe("button",s.title||"Learning session","agent-session"+(currentSession===s.id?" active":""));b.type="button";b.append(safe("small",(s.subject||"General")+" · "+new Date(s.created_at).toLocaleDateString()));b.addEventListener("click",()=>openSession(s.id));list.append(b);});}
