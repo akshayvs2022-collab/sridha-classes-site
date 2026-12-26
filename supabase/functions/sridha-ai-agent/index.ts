@@ -179,7 +179,6 @@ function providerConfigs(): ProviderConfig[] {
   const openRouterKey = Deno.env.get("OPENROUTER_API_KEY") || "";
   const cloudflareToken = Deno.env.get("CLOUDFLARE_API_TOKEN") || "";
   const cloudflareAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID") || "";
-  const sambaNovaKey = Deno.env.get("SAMBANOVA_API_KEY") || "";
   const groqKey = Deno.env.get("GROQ_API_KEY") || "";
   const openaiKey = Deno.env.get("OPENAI_API_KEY") || "";
 
@@ -217,17 +216,6 @@ function providerConfigs(): ProviderConfig[] {
       url: `https://api.cloudflare.com/client/v4/accounts/${cloudflareAccount}/ai/v1/chat/completions`,
       key: cloudflareToken,
       model: Deno.env.get("CLOUDFLARE_AI_MODEL") || "@cf/google/gemma-4-26b-a4b-it",
-      maxTokensField: "max_tokens",
-    });
-  }
-
-  // Experimental only: SambaNova's official free tier is currently preview-only.
-  if (sambaNovaKey) {
-    configs.push({
-      name: "SambaNova Preview",
-      url: "https://api.sambanova.ai/v1/chat/completions",
-      key: sambaNovaKey,
-      model: Deno.env.get("SAMBANOVA_MODEL") || "gpt-oss-120b",
       maxTokensField: "max_tokens",
     });
   }
