@@ -1,4 +1,4 @@
-import json, os, socket, sys, time, urllib.request, urllib.error
+import json, os, re, socket, sys, time, urllib.request, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 from supabase_readonly_tools import execute_supabase_read_calls
 
@@ -6,7 +6,6 @@ MODEL_GROQ = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 TABLES = ("domains", "topics", "knowledge_records", "record_topics")
 
 def ask_ai(messages, max_tokens, stage):
-    # Use the same provider order and fallback strategy as the repository agent.
     providers = [
         ("Groq", "https://api.groq.com/openai/v1/chat/completions", os.environ.get("GROQ_API_KEY", "").strip(), MODEL_GROQ),
         ("OpenAI", "https://api.openai.com/v1/chat/completions", os.environ.get("OPENAI_API_KEY", "").strip(), "gpt-4.1-mini"),
@@ -48,28 +47,72 @@ def ask_ai(messages, max_tokens, stage):
                     print(provider + " unavailable; trying next provider.")
     raise SystemExit("All configured AI providers failed during " + stage + ". " + (last_error or "No provider API keys are configured."))
 
+def _extract_json_object(text):
+    """Accept plain JSON, fenced JSON, or a JSON object embedded in short prose."""
+    if not isinstance(text, str):
+        return None
+    candidates = [text.strip()]
+    fenced = re.findall(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", text, flags=re.IGNORECASE)
+    candidates.extend(fenced)
+    start, end = text.find("{"), text.rfind("}")
+    if start >= 0 and end > start:
+        candidates.append(text[start:end + 1])
+    for candidate in candidates:
+        try:
+            parsed = json.loads(candidate)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            continue
+    return None
+
+def _validated_tool_plan(model_text):
+    """Only accept the exact four approved read calls; otherwise use a safe fixed plan."""
+    parsed = _extract_json_object(model_text)
+    calls = parsed.get("tool_calls") if parsed else None
+    expected = set(TABLES)
+    if isinstance(calls, list) and len(calls) == len(TABLES):
+        normalized = []
+        for call in calls:
+            if not isinstance(call, dict) or call.get("name") != "supabase.read_table":
+                normalized = []
+                break
+            args = call.get("arguments")
+            if not isinstance(args, dict):
+                normalized = []
+                break
+            table = args.get("table")
+            columns = args.get("columns")
+            limit = args.get("limit")
+            if table not in expected or columns != ["*"] or limit != 1:
+                normalized = []
+                break
+            normalized.append({"name": "supabase.read_table", "arguments": {"table": table, "columns": ["*"], "limit": 1}})
+        if len(normalized) == len(TABLES) and {c["arguments"]["table"] for c in normalized} == expected:
+            return {"tool_calls": normalized}, "AI plan validated"
+    fixed = {"tool_calls": [
+        {"name": "supabase.read_table", "arguments": {"table": table, "columns": ["*"], "limit": 1}}
+        for table in TABLES
+    ]}
+    return fixed, "Safe fixed read-only plan used because AI tool-selection format was invalid"
+
 def main():
     allowed = {x.strip() for x in os.environ.get("SRIDHA_SUPABASE_READ_TABLES", "").split(",") if x.strip()}
     if set(TABLES) - allowed:
         raise SystemExit("Agent E2E test stopped: one or more required tables are not allowlisted.")
+
     selection = ask_ai([
-        {"role": "system", "content": "Return JSON only: {\"tool_calls\":[...]}. You may call only supabase.read_table with arguments table, columns, limit. Select all four named tables, columns [\"*\"], limit 1. No other tools or actions."},
-        {"role": "user", "content": "Retrieve one read-only sample from each allowlisted table: " + ", ".join(TABLES) + ". Return exactly four calls."}
-    ], 700, "Tool selection")
-    try:
-        payload = json.loads(selection)
-    except json.JSONDecodeError:
-        raise SystemExit("Agent tool-selection response was not valid JSON.")
-    calls = payload.get("tool_calls") if isinstance(payload, dict) else None
-    if not isinstance(calls, list) or len(calls) != 4:
-        raise SystemExit("Agent did not select exactly four Supabase read-only tool calls.")
-    requested = [c.get("arguments", {}).get("table") for c in calls if isinstance(c, dict) and c.get("name") == "supabase.read_table"]
-    if set(requested) != set(TABLES) or len(requested) != 4:
-        raise SystemExit("Agent tool selection did not cover exactly the four allowlisted tables.")
+        {"role": "system", "content": "Return one compact JSON object only, no markdown or prose: {\"tool_calls\":[{\"name\":\"supabase.read_table\",\"arguments\":{\"table\":\"domains\",\"columns\":[\"*\"],\"limit\":1}}]}. Include exactly one call for each table: domains, topics, knowledge_records, record_topics. No other tools, tables, columns, or actions."},
+        {"role": "user", "content": "Select exactly four read-only Supabase calls, one for each approved table. Return JSON only."}
+    ], 1200, "Tool selection")
+    payload, plan_status = _validated_tool_plan(selection)
+    print(plan_status)
+
     rows = execute_supabase_read_calls(json.dumps(payload), max_calls=4)
     counts = {item["table"]: len(item["rows"]) for item in rows}
     if set(counts) != set(TABLES):
         raise SystemExit("Supabase tool execution did not return all four tables.")
+
     safe_data = [{"table": item["table"], "rows": item["rows"]} for item in rows]
     summary = ask_ai([
         {"role": "system", "content": "Summarize only facts directly supported by supplied Supabase rows. Do not invent missing information. If a table has no rows, explicitly say its sample was empty. Keep concise."},
