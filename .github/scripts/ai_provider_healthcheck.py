@@ -148,7 +148,6 @@ def main():
         f"**Providers with configured credentials: {configured}/{len(results)}**",
         "",
         "Read-only smoke test; credentials and response bodies are never printed.",
-        "SambaNova is marked preview/experimental and is not a production dependency.",
     ]
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
