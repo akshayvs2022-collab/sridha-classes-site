@@ -55,13 +55,15 @@ jobs:
       - name: Run Cauchy integral theorem verification
         run: python .github/scripts/cauchy_theorem_pipeline_verifier.py
 
-      - name: Run single-fixed-point Supabase Preview diagnosis
+      - name: Check Supabase Preview root-cause diagnostic syntax
+        run: python -m py_compile .github/scripts/supabase_preview_root_cause_diagnostic.py
+
+      - name: Diagnose Supabase Preview root cause
         if: github.event_name == 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SUPABASE_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
-          SUPABASE_PREVIEW_WAIT_SECONDS: "90"
-        run: python .github/scripts/supabase_preview_fixed_point_operator.py
+        run: python .github/scripts/supabase_preview_root_cause_diagnostic.py
 
       - name: Check JavaScript syntax
         shell: bash
