@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   checks: read
+  pull-requests: read
 
 concurrency:
   group: sridha-site-ci-${{ github.event.pull_request.number || github.ref }}
@@ -63,6 +64,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SUPABASE_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+          SUPABASE_PREVIEW_PR_NUMBER: ${{ github.event.pull_request.number }}
         run: python .github/scripts/supabase_preview_root_cause_diagnostic.py
 
       - name: Check JavaScript syntax
