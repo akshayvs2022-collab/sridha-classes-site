@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRIDHA Knowledge · Upload Document</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f4f7fb}*{box-sizing:border-box}
+main{max-width:680px;margin:40px auto;padding:24px}section{background:#fff;border:1px solid #dce4ee;border-radius:16px;padding:24px;box-shadow:0 8px 28px #182b4410}
+h1{font-size:25px;margin:0 0 8px}p{color:#536176;line-height:1.5}.status{padding:12px;border-radius:10px;background:#eef4fb;margin:16px 0;font-size:14px}
+input[type=file]{display:block;width:100%;padding:14px;border:1px dashed #9aabc0;border-radius:10px;background:#fafcff;margin:16px 0}
+button{border:0;border-radius:10px;background:#16845c;color:white;font-weight:700;padding:13px 20px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+small{color:#68778b}.hidden{display:none}.error{background:#fff0f0;color:#a32828}.success{background:#eaf8ef;color:#176b3b}code{overflow-wrap:anywhere}
+</style></head>
+<body><main><section>
+<h1>SRIDHA Knowledge Upload</h1>
+<p>Upload a source document to the private Knowledge Base. This page uses the active Supabase login on this same SRIDHA website; it never displays or stores your access token.</p>
+<div id="auth" class="status">Checking your existing login…</div>
+<label for="doc"><b>Select PDF, DOCX, TXT or Markdown</b></label>
+<input id="doc" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown">
+<small>Maximum size: 50 MB. Only authorized admin, editor or reviewer accounts can upload.</small>
+<p><button id="upload" disabled>Upload to Knowledge Base</button></p>
+<div id="result" class="status hidden" role="status"></div>
+</section></main>
+<script>
+(() => {
+  const API = "https://sridha-knowledge-api-gzcl.onrender.com";
+  const authBox = document.getElementById("auth");
+  const fileInput = document.getElementById("doc");
+  const uploadBtn = document.getElementById("upload");
+  const resultBox = document.getElementById("result");
+  let accessToken = null;
+  function readSession() {
+    for (let i=0; i<localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !/^sb-.+-auth-token$/.test(key)) continue;
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || "null");
+        const session = value && (value.currentSession || value);
+        if (session && typeof session.access_token === "string" && session.access_token.length > 20) return session;
+      } catch (_) {}
+    }
+    return null;
+  }
+  function show(el, message, kind) {
+    el.textContent = message;
+    el.className = "status" + (kind ? " " + kind : "");
+    el.classList.remove("hidden");
+  }
+  async function init() {
+    const session = readSession();
+    if (!session) {
+      authBox.textContent = "No active Supabase session found on this website. Sign in to SRIDHA in this same browser and reload this page.";
+      return;
+    }
+    accessToken = session.access_token;
+    try {
+      const response = await fetch(API + "/api/v1/admin/me", {headers:{Authorization:"Bearer " + accessToken}});
+      if (!response.ok) {
+        accessToken = null;
+        authBox.textContent = response.status === 403 ? "Login found, but this account does not have an authorized staff role." : "Login session could not be verified. Sign out and sign in again, then reload.";
+        return;
+      }
+      const user = await response.json();
+      authBox.textContent = "Authenticated staff session verified. Role: " + user.role + ". Your token stays inside this browser.";
+      uploadBtn.disabled = false;
+    } catch (_) {
+      accessToken = null;
+      authBox.textContent = "Could not reach the Knowledge API. Check network/API availability and reload.";
+    }
+  }
+  uploadBtn.addEventListener("click", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) { show(resultBox, "Choose a document first.", "error"); return; }
+    if (file.size > 50 * 1024 * 1024) { show(resultBox, "File exceeds the 50 MB upload limit.", "error"); return; }
+    if (!accessToken) { show(resultBox, "Your login is not verified. Reload and sign in again.", "error"); return; }
+    uploadBtn.disabled = true;
+    show(resultBox, "Uploading securely… Please keep this page open.");
+    try {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      const response = await fetch(API + "/api/v1/admin/documents", {
+        method:"POST", headers:{Authorization:"Bearer " + accessToken}, body:form
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = response.status === 401 ? "Session expired or invalid. Sign in again and reload." :
+          response.status === 403 ? "Your account does not have an upload role." :
+          (data.detail || ("Upload failed (" + response.status + ")."));
+        show(resultBox, message, "error");
+        return;
+      }
+      show(resultBox, (data.duplicate ? "This document already exists. " : "Upload accepted. ") +
+        "Status: " + data.status + ". Document ID: " + data.document_id +
+        (data.job_id ? ". Job ID: " + data.job_id : ""), "success");
+    } catch (_) {
+      show(resultBox, "Network/CORS error. The website origin may need to be added to the Knowledge API CORS allowlist.", "error");
+    } finally { uploadBtn.disabled = false; }
+  });
+  init();
+})();
+</script></body></html>
