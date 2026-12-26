@@ -47,14 +47,6 @@ PROVIDERS = [
         "requires": ("CLOUDFLARE_ACCOUNT_ID",),
     },
     {
-        "name": "SambaNova Preview",
-        "url": "https://api.sambanova.ai/v1/chat/completions",
-        "key": os.getenv("SAMBANOVA_API_KEY", "").strip(),
-        "model": os.getenv("SAMBANOVA_MODEL", "gpt-oss-120b").strip(),
-        "token_field": "max_tokens",
-        "experimental": True,
-    },
-    {
         "name": "Groq",
         "url": "https://api.groq.com/openai/v1/chat/completions",
         "key": os.getenv("GROQ_API_KEY", "").strip(),
