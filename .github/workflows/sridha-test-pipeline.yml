@@ -1,98 +1,84 @@
 name: SRIDHA Add Test Pipeline
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - "tests/inbox/**"
-      - "tests/registry/**"
-      - "assets/test-*.js"
-      - "test-*.html"
-      - "course-upsc-2027.html"
-      - "scripts/test-pipeline/**"
-      - ".github/workflows/sridha-test-pipeline.yml"
-
+    paths: ["tests/inbox/**","tests/registry/**","assets/test-*.js","test-*.html","course-upsc-2027.html","scripts/test-pipeline/**",".github/workflows/sridha-test-pipeline.yml"]
 permissions:
-  contents: read
-
+  contents: write
 concurrency:
   group: sridha-add-test-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
   intake:
-    name: "Point 1 — Test package intake"
+    name: "Point 1 — Package intake"
     runs-on: ubuntu-latest
-    outputs:
-      test_files: ${{ steps.intake.outputs.test_files }}
     steps:
       - uses: actions/checkout@v4
-      - id: intake
-        name: Detect test package and required files
-        run: |
-          mkdir -p tests/inbox tests/registry
-          count=$(find tests/inbox -maxdepth 1 -type f -name '*.json' | wc -l)
-          echo "test_files=$count" >> "$GITHUB_OUTPUT"
-          echo "Test packages found: $count"
-          test -f assets/test-upsc-gs-15603.js
-          test -f test-upsc-gs-15603.html
-          test -f course-upsc-2027.html
-
-  question_data:
-    name: "Point 2 — Question and answer validation"
+        with: { ref: ${{ github.ref_name }} }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: node scripts/test-pipeline/generate-tests.cjs --validate-only
+  generate:
+    name: "Point 2 — Generate page, data and batch card"
     needs: intake
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: ${{ github.ref_name }} }
       - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Validate question data
-        run: node scripts/test-pipeline/validate-question-data.cjs
-
+        with: { node-version: "20" }
+      - run: node scripts/test-pipeline/generate-tests.cjs
+      - name: Commit generated files
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/test-*.js test-*.html course-upsc-2027.html tests/registry
+            git commit -m "Auto-add test package"
+            git push
+          fi
+  question_data:
+    name: "Point 3 — Question and answer validation"
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ${{ github.ref_name }} }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: node scripts/test-pipeline/validate-question-data.cjs
   settings:
-    name: "Point 3 — Test settings and scoring"
+    name: "Point 4 — Test settings and scoring"
     needs: question_data
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: ${{ github.ref_name }} }
       - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Validate duration, marks and negative marking
-        run: node scripts/test-pipeline/validate-settings.cjs
-
+        with: { node-version: "20" }
+      - run: node scripts/test-pipeline/validate-settings.cjs
   page_wiring:
-    name: "Point 4 — Test page wiring"
+    name: "Point 5 — Page wiring"
     needs: settings
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: ${{ github.ref_name }} }
       - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: Validate page and runner connections
-        run: node scripts/test-pipeline/validate-page.cjs
-
+        with: { node-version: "20" }
+      - run: node scripts/test-pipeline/validate-page.cjs
   batch_link:
-    name: "Point 5 — UPSC batch integration"
+    name: "Point 6 — Batch integration"
     needs: page_wiring
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate batch test card
-        run: |
-          grep -q 'href="test-upsc-gs-15603.html"' course-upsc-2027.html
-          grep -q 'GS टेस्ट 15603' course-upsc-2027.html
-          echo "UPSC batch card is connected."
-
+        with: { ref: ${{ github.ref_name }} }
+      - run: grep -q 'SRIDHA_GENERATED_TESTS' course-upsc-2027.html
   release_gate:
-    name: "Point 6 — Publish readiness gate"
-    needs: [intake, question_data, settings, page_wiring, batch_link]
+    name: "Point 7 — Publish readiness"
+    needs: [intake,generate,question_data,settings,page_wiring,batch_link]
     runs-on: ubuntu-latest
     steps:
-      - name: Confirm all stages passed
-        run: |
-          echo "All test pipeline stages passed."
-          echo "The test is ready for GitHub Pages deployment."
+      - run: echo "All stages passed."
