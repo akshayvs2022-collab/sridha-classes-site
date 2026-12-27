@@ -1,24 +1,5 @@
 "use strict";
-const fs = require("node:fs");
-const vm = require("node:vm");
-const path = require("node:path");
-const root = process.cwd();
-const dataFile = path.join(root, "assets/test-upsc-gs-15603.js");
-const source = fs.readFileSync(dataFile, "utf8");
-const context = { window: {} };
-try { vm.runInNewContext(source, context, { timeout: 3000 }); }
-catch (e) { throw new Error("Question JS parse failed: " + e.message); }
-const questions = context.window.SRIDHA_UPSC_GS_15603;
-if (!Array.isArray(questions) || !questions.length) throw new Error("Question array missing or empty.");
-const seen = new Set();
-questions.forEach((q, i) => {
-  const n = i + 1;
-  if (!q || typeof q.q !== "string" || !q.q.trim()) throw new Error("Q" + n + ": question text missing.");
-  if (!Array.isArray(q.options) || q.options.length !== 4 || q.options.some(v => typeof v !== "string" || !v.trim())) throw new Error("Q" + n + ": four non-empty options required.");
-  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) throw new Error("Q" + n + ": answer index must be 0–3.");
-  if (typeof q.explanation !== "string" || !q.explanation.trim()) throw new Error("Q" + n + ": explanation missing.");
-  const id = q.id == null ? String(n) : String(q.id);
-  if (seen.has(id)) throw new Error("Duplicate question id: " + id);
-  seen.add(id);
-});
-console.log("PASS: " + questions.length + " questions; each has four options, answer and explanation.");
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const dir="tests/registry";const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith(".json")):[];
+if(!files.length){console.log("No generated test manifests yet.");process.exit(0);}
+for(const f of files){const m=JSON.parse(fs.readFileSync(path.join(dir,f),"utf8"));const page=fs.readFileSync(m.page,"utf8"),src=fs.readFileSync(m.data,"utf8");const match=page.match(/window\.SRIDHA_TEST_META\s*=\s*(\{[\s\S]*?\})\s*;<\/script>/);if(!match)throw Error(f+": metadata missing");const meta=JSON.parse(match[1]),ctx={window:{}};vm.runInNewContext(src,ctx,{timeout:3000});const a=ctx.window[meta.dataKey];if(!Array.isArray(a)||a.length!==m.questionCount)throw Error(f+": question count mismatch");const ids=new Set();a.forEach((x,i)=>{if(!x||typeof x.q!=="string"||!x.q.trim()||!Array.isArray(x.options)||x.options.length!==4||x.options.some(v=>typeof v!=="string"||!v.trim())||!Number.isInteger(x.answer)||x.answer<0||x.answer>3||typeof x.explanation!=="string"||!x.explanation.trim())throw Error(f+": invalid question "+(i+1));const id=String(x.id==null?i+1:x.id);if(ids.has(id))throw Error(f+": duplicate question id "+id);ids.add(id);});console.log("PASS "+m.slug+": "+a.length+" questions");}
