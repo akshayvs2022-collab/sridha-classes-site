@@ -69,6 +69,11 @@
     return n < 10 ? "0" + n : String(n);
   }
 
+  // Render numbered statements (1., 2., 3.) on separate lines in every test.
+  function formatQuestionText(value) {
+    return String(value == null ? "" : value).replace(/\\s+(\\d+[.)]\\s+)/g, "\\n$1");
+  }
+
   /* ------------------------------------------------------------------ */
   /* हब पेज: हर कार्ड पर सर्वश्रेष्ठ स्कोर (data-test-id वाले तत्व)      */
   /* ------------------------------------------------------------------ */
@@ -243,7 +248,9 @@
 
       var qp = el("p", "review-q");
       qp.appendChild(el("span", "q-num", String(index + 1)));
-      qp.appendChild(el("span", "", item.q));
+      var reviewQuestionText = el("span", "", formatQuestionText(item.q));
+      reviewQuestionText.style.whiteSpace = "pre-line";
+      qp.appendChild(reviewQuestionText);
       card.appendChild(qp);
 
       var dl = el("dl", "review-ans");
