@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tests/inbox/**","tests/registry/**","assets/test-*.js","test-*.html","course-upsc-2027.html","scripts/test-pipeline/**",".github/workflows/sridha-test-pipeline.yml"]
+    paths: ["tests/inbox/**","tests/registry/**","tests/sample-package.json","assets/test-*.js","test-*.html","course-upsc-2027.html","scripts/test-pipeline/**",".github/workflows/sridha-test-pipeline.yml"]
 permissions:
   contents: write
 concurrency:
@@ -19,9 +19,19 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - run: node scripts/test-pipeline/generate-tests.cjs --validate-only
-  generate:
-    name: "Point 2 — Generate page, data and batch card"
+  self_test:
+    name: "Point 2 — Generator self-test"
     needs: intake
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ${{ github.ref_name }} }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: node scripts/test-pipeline/self-test.cjs
+  generate:
+    name: "Point 3 — Generate test page, data and batch card"
+    needs: self_test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +49,7 @@ jobs:
             git push
           fi
   question_data:
-    name: "Point 3 — Question and answer validation"
+    name: "Point 4 — Question and answer validation"
     needs: generate
     runs-on: ubuntu-latest
     steps:
@@ -49,7 +59,7 @@ jobs:
         with: { node-version: "20" }
       - run: node scripts/test-pipeline/validate-question-data.cjs
   settings:
-    name: "Point 4 — Test settings and scoring"
+    name: "Point 5 — Test settings and scoring"
     needs: question_data
     runs-on: ubuntu-latest
     steps:
@@ -59,7 +69,7 @@ jobs:
         with: { node-version: "20" }
       - run: node scripts/test-pipeline/validate-settings.cjs
   page_wiring:
-    name: "Point 5 — Page wiring"
+    name: "Point 6 — Page and batch wiring"
     needs: settings
     runs-on: ubuntu-latest
     steps:
@@ -68,17 +78,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - run: node scripts/test-pipeline/validate-page.cjs
-  batch_link:
-    name: "Point 6 — Batch integration"
-    needs: page_wiring
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: ${{ github.ref_name }} }
-      - run: grep -q 'SRIDHA_GENERATED_TESTS' course-upsc-2027.html
   release_gate:
     name: "Point 7 — Publish readiness"
-    needs: [intake,generate,question_data,settings,page_wiring,batch_link]
+    needs: [intake,self_test,generate,question_data,settings,page_wiring]
     runs-on: ubuntu-latest
     steps:
-      - run: echo "All stages passed."
+      - run: echo "All test pipeline stages passed."
