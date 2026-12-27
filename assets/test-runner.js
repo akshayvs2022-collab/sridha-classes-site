@@ -144,7 +144,7 @@
 
       var head = el("div", "q-head");
       head.appendChild(el("span", "q-num", String(index + 1)));
-      head.appendChild(el("h2", "q-text", item.q));
+      head.appendChild(el("h2", "q-text", formatQuestionText(item.q)));
       block.appendChild(head);
 
       if (item.match && item.match.left && item.match.right) {
