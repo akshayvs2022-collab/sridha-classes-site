@@ -71,7 +71,7 @@
 
   // Render numbered statements (1., 2., 3.) on separate lines in every test.
   function formatQuestionText(value) {
-    return String(value == null ? "" : value).replace(/\\s+(\\d+[.)]\\s+)/g, "\\n$1");
+    return String(value == null ? "" : value).replace(/\s+(\d+[.)]\s+)/g, "\n$1");
   }
 
   /* ------------------------------------------------------------------ */
