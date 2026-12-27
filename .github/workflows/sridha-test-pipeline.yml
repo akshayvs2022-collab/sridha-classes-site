@@ -1,30 +1,98 @@
-name: SRIDHA UPSC Test Pipeline
+name: SRIDHA Add Test Pipeline
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "assets/test-upsc-gs-15603.js"
-      - "test-upsc-gs-15603.html"
+      - "tests/inbox/**"
+      - "tests/registry/**"
+      - "assets/test-*.js"
+      - "test-*.html"
       - "course-upsc-2027.html"
-      - "scripts/validate-upsc-gs-test.cjs"
-      - "assets/test-runner.js"
+      - "scripts/test-pipeline/**"
       - ".github/workflows/sridha-test-pipeline.yml"
 
 permissions:
   contents: read
 
+concurrency:
+  group: sridha-add-test-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  validate-upsc-gs-test:
-    name: Validate 100-question UPSC GS test
+  intake:
+    name: "Point 1 — Test package intake"
+    runs-on: ubuntu-latest
+    outputs:
+      test_files: ${{ steps.intake.outputs.test_files }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: intake
+        name: Detect test package and required files
+        run: |
+          mkdir -p tests/inbox tests/registry
+          count=$(find tests/inbox -maxdepth 1 -type f -name '*.json' | wc -l)
+          echo "test_files=$count" >> "$GITHUB_OUTPUT"
+          echo "Test packages found: $count"
+          test -f assets/test-upsc-gs-15603.js
+          test -f test-upsc-gs-15603.html
+          test -f course-upsc-2027.html
+
+  question_data:
+    name: "Point 2 — Question and answer validation"
+    needs: intake
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Validate question data and page wiring
-        run: node scripts/validate-upsc-gs-test.cjs
+      - name: Validate question data
+        run: node scripts/test-pipeline/validate-question-data.cjs
+
+  settings:
+    name: "Point 3 — Test settings and scoring"
+    needs: question_data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate duration, marks and negative marking
+        run: node scripts/test-pipeline/validate-settings.cjs
+
+  page_wiring:
+    name: "Point 4 — Test page wiring"
+    needs: settings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate page and runner connections
+        run: node scripts/test-pipeline/validate-page.cjs
+
+  batch_link:
+    name: "Point 5 — UPSC batch integration"
+    needs: page_wiring
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate batch test card
+        run: |
+          grep -q 'href="test-upsc-gs-15603.html"' course-upsc-2027.html
+          grep -q 'GS टेस्ट 15603' course-upsc-2027.html
+          echo "UPSC batch card is connected."
+
+  release_gate:
+    name: "Point 6 — Publish readiness gate"
+    needs: [intake, question_data, settings, page_wiring, batch_link]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm all stages passed
+        run: |
+          echo "All test pipeline stages passed."
+          echo "The test is ready for GitHub Pages deployment."
