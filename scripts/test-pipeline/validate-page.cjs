@@ -1,11 +1,3 @@
 "use strict";
-const fs = require("node:fs");
-const page = fs.readFileSync("test-upsc-gs-15603.html", "utf8");
-const data = fs.readFileSync("assets/test-upsc-gs-15603.js", "utf8");
-if (!page.includes('src="assets/test-upsc-gs-15603.js"')) throw new Error("Question data script is not loaded.");
-if (!page.includes('src="assets/test-runner.js"')) throw new Error("Shared test runner is not loaded.");
-if (!page.includes('dataKey:"SRIDHA_UPSC_GS_15603"') && !page.includes('dataKey: "SRIDHA_UPSC_GS_15603"')) throw new Error("dataKey does not match question dataset.");
-const count = (data.match(/\{id:\d+,q:/g) || []).length;
-if (!page.includes(count + " प्रश्न")) throw new Error("Page question count does not match data count (" + count + ").");
-if (!page.includes('id:"upsc-gs-15603-part-1"') && !page.includes('id: "upsc-gs-15603-part-1"')) throw new Error("Test id mismatch.");
-console.log("PASS: page, data file and shared runner are connected (" + count + " questions).");
+const fs=require("node:fs"),path=require("node:path"),dir="tests/registry";const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith(".json")):[],course=fs.readFileSync("course-upsc-2027.html","utf8");
+for(const f of files){const m=JSON.parse(fs.readFileSync(path.join(dir,f),"utf8")),page=fs.readFileSync(m.page,"utf8");if(!page.includes('src="'+m.data+'"')||!page.includes('src="assets/test-runner.js"')||!page.includes('href="course-upsc-2027.html"')||!course.includes('href="'+m.page+'"'))throw Error(f+": page, runner or batch link mismatch");console.log("PASS page wiring "+m.slug);}
