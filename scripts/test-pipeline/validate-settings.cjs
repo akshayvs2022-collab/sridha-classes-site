@@ -1,0 +1,11 @@
+"use strict";
+const fs = require("node:fs");
+const page = fs.readFileSync("test-upsc-gs-15603.html", "utf8");
+const meta = page.match(/window\.SRIDHA_TEST_META\s*=\s*(\{[\s\S]*?\})\s*<\/script>/);
+if (!meta) throw new Error("Test metadata block not found.");
+const m = Function("return (" + meta[1] + ")")();
+if (!Number.isFinite(m.minutes) || m.minutes <= 0) throw new Error("Duration must be positive.");
+if (!Number.isFinite(m.marksPerQuestion) || m.marksPerQuestion <= 0) throw new Error("Marks per question must be positive.");
+if (!Number.isFinite(m.penalty) || m.penalty < 0) throw new Error("Negative-marking factor must be zero or positive.");
+if (!m.id || !m.title || !m.dataKey) throw new Error("Test id, title and dataKey are required.");
+console.log("PASS: test metadata and scoring settings are valid.");
