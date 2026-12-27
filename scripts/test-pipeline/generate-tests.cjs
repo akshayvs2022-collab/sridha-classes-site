@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path");
-const inbox="tests/inbox",registry="tests/registry";fs.mkdirSync(inbox,{recursive:true});fs.mkdirSync(registry,{recursive:true});
+const inbox="tests/inbox",registry="tests/registry";fs.mkdirSync(inbox,{recursive:true});fs.mkdirSync(registry,{recursive:true});fs.mkdirSync("assets",{recursive:true});
 const files=fs.readdirSync(inbox).filter(f=>f.endsWith(".json")).sort();
 function validate(p,f){if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug||""))throw Error(f+": invalid slug");if(!p.title||!p.subject||!Array.isArray(p.questions)||!p.questions.length)throw Error(f+": title, subject and questions required");if(!Number.isFinite(p.minutes)||p.minutes<1||!Number.isFinite(p.marksPerQuestion)||p.marksPerQuestion<=0||!Number.isFinite(p.penalty)||p.penalty<0)throw Error(f+": invalid scoring settings");const ids=new Set();p.questions.forEach((q,i)=>{if(!q||typeof q.q!=="string"||!q.q.trim()||!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=="string"||!x.trim())||!Number.isInteger(q.answer)||q.answer<0||q.answer>3||typeof q.explanation!=="string"||!q.explanation.trim())throw Error(f+": invalid question "+(i+1));const id=String(q.id==null?i+1:q.id);if(ids.has(id))throw Error(f+": duplicate question id "+id);ids.add(id);});}
 const packages=files.map(f=>{const p=JSON.parse(fs.readFileSync(path.join(inbox,f),"utf8"));validate(p,f);return {file:f,p};});
