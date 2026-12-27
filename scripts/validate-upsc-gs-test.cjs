@@ -20,7 +20,7 @@ try { vm.runInNewContext(fs.readFileSync(dataPath, "utf8"), context, { timeout: 
 catch (error) { fail("Question data JavaScript is invalid: " + error.message); }
 const questions = context.window.SRIDHA_UPSC_GS_15603;
 if (!Array.isArray(questions)) fail("window.SRIDHA_UPSC_GS_15603 array not found.");
-if (questions.length !== 20) fail("Expected exactly 20 questions in Part 1; found " + questions.length + ".");
+if (questions.length !== 30) fail("Expected exactly 30 questions in Parts 1–2; found " + questions.length + ".");
 const ids = new Set();
 questions.forEach((q, index) => {
   const n = index + 1;
@@ -39,4 +39,4 @@ if (!page.includes("assets/test-upsc-gs-15603.js") || !page.includes("assets/tes
 if (!page.includes('dataKey: "SRIDHA_UPSC_GS_15603"')) fail("Test page metadata dataKey mismatch.");
 if (!course.includes('href="test-upsc-gs-15603.html"')) fail("UPSC 2027 batch page does not link to the full GS test.");
 if (course.includes('href="test-geography-1.html"')) fail("Old 20-question Geography link is still present in UPSC 2027 batch.");
-console.log("✅ UPSC 2027 GS test pipeline validation passed: 20 questions in Part 1, 4 options each, answer + explanation, page wiring and batch link.");
+console.log("✅ UPSC 2027 GS test pipeline validation passed: 30 questions in Parts 1–2, 4 options each, answer + explanation, page wiring and batch link.");
