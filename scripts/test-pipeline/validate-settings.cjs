@@ -1,11 +1,3 @@
 "use strict";
-const fs = require("node:fs");
-const page = fs.readFileSync("test-upsc-gs-15603.html", "utf8");
-const meta = page.match(/window\.SRIDHA_TEST_META\s*=\s*(\{[\s\S]*?\})\s*<\/script>/);
-if (!meta) throw new Error("Test metadata block not found.");
-const m = Function("return (" + meta[1] + ")")();
-if (!Number.isFinite(m.minutes) || m.minutes <= 0) throw new Error("Duration must be positive.");
-if (!Number.isFinite(m.marksPerQuestion) || m.marksPerQuestion <= 0) throw new Error("Marks per question must be positive.");
-if (!Number.isFinite(m.penalty) || m.penalty < 0) throw new Error("Negative-marking factor must be zero or positive.");
-if (!m.id || !m.title || !m.dataKey) throw new Error("Test id, title and dataKey are required.");
-console.log("PASS: test metadata and scoring settings are valid.");
+const fs=require("node:fs"),path=require("node:path"),dir="tests/registry";const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith(".json")):[];
+for(const f of files){const m=JSON.parse(fs.readFileSync(path.join(dir,f),"utf8")),page=fs.readFileSync(m.page,"utf8"),x=page.match(/window\.SRIDHA_TEST_META\s*=\s*(\{[\s\S]*?\})\s*;<\/script>/);if(!x)throw Error(f+": metadata missing");const a=JSON.parse(x[1]);if(!Number.isFinite(a.minutes)||a.minutes<=0||!Number.isFinite(a.marksPerQuestion)||a.marksPerQuestion<=0||!Number.isFinite(a.penalty)||a.penalty<0||!a.id||!a.title||!a.dataKey)throw Error(f+": invalid settings");if(a.id!==m.slug||a.minutes!==m.minutes||m.marks!==m.questionCount*a.marksPerQuestion)throw Error(f+": registry/settings mismatch");console.log("PASS settings "+m.slug);}
