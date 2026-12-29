@@ -264,7 +264,8 @@
 
       var qp = el("p", "review-q");
       qp.appendChild(el("span", "q-num", String(index + 1)));
-      var reviewQuestionText = el("span", "", formatQuestionText(item.q));
+      var reviewQuestionText = el("span", "review-question-content");
+      appendQuestionContent(reviewQuestionText, formatQuestionText(item.q));
       reviewQuestionText.style.whiteSpace = "pre-line";
       qp.appendChild(reviewQuestionText);
       card.appendChild(qp);
