@@ -71,7 +71,23 @@
 
   // Render numbered statements (1., 2., 3.) on separate lines in every test.
   function formatQuestionText(value) {
-    return String(value == null ? "" : value).replace(/\s+((?:\d+|I{1,3}|IV|V|VI{0,3}|IX|X)[.)]\s+)/g, "\n$1");
+    return String(value == null ? "" : value).replace(/\\s+((?:\\d+|I{1,3}|IV|V|VI{0,3}|IX|X)[.)]\\s+)/g, "\\n$1");
+  }
+
+  // [[frac:numerator|denominator]] renders as a stacked fraction.
+  function appendQuestionContent(node, value) {
+    var source = String(value == null ? "" : value);
+    var pattern = /\\[\\[frac:([^|\\]]+)\\|([^\\]]+)\\]\\]/g;
+    var last = 0, match;
+    while ((match = pattern.exec(source))) {
+      if (match.index > last) node.appendChild(document.createTextNode(source.slice(last, match.index)));
+      var fraction = el("span", "math-fraction");
+      fraction.appendChild(el("span", "fraction-numerator", match[1]));
+      fraction.appendChild(el("span", "fraction-denominator", match[2]));
+      node.appendChild(fraction);
+      last = pattern.lastIndex;
+    }
+    if (last < source.length) node.appendChild(document.createTextNode(source.slice(last)));
   }
 
   /* ------------------------------------------------------------------ */
@@ -144,7 +160,7 @@
 
       var head = el("div", "q-head");
       head.appendChild(el("span", "q-num", String(index + 1)));
-      head.appendChild(el("h2", "q-text", formatQuestionText(item.q)));
+      var questionText = el("h2", "q-text");\n      appendQuestionContent(questionText, formatQuestionText(item.q));\n      head.appendChild(questionText);
       block.appendChild(head);
 
       if (item.match && item.match.left && item.match.right) {
