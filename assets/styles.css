@@ -1995,3 +1995,6 @@ body.note-open { overflow: hidden; }
 .matching-code{font-weight:800;color:#14583e}
 .matching-label{min-width:0;overflow-wrap:anywhere;line-height:1.5}
 @media(max-width:520px){.matching-pairs{gap:.45rem;padding:.5rem}.matching-row{grid-template-columns:1.45rem minmax(0,1fr);gap:.25rem;padding:.3rem .15rem}.matching-heading{font-size:.85rem}.matching-label{font-size:.84rem}}
+
+/* Stacked fractions in test questions */
+.math-fraction{display:inline-grid;grid-template-rows:auto auto;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .22em;font-size:.96em;white-space:nowrap}.fraction-numerator{display:block;padding:0 .22em .12em;border-bottom:1.5px solid currentColor}.fraction-denominator{display:block;padding:.12em .22em 0}
