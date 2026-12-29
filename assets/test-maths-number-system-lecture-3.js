@@ -98,6 +98,7 @@ window.SRIDHA_MATHS_NUMBER_SYSTEM_LECTURE_3 = [
     "answer": 3,
     "explanation": "4¹²(1+4+16+64)=4¹²×85=4¹²×5×17। इसलिए 17 विभाजक है।"
   }
+,
   {
 
     "q": "[[frac:13 + 38|5]] को 5 से भाग देने पर शेषफल ज्ञात कीजिए।",
