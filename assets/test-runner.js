@@ -71,13 +71,13 @@
 
   // Render numbered statements (1., 2., 3.) on separate lines in every test.
   function formatQuestionText(value) {
-    return String(value == null ? "" : value).replace(/\\s+((?:\\d+|I{1,3}|IV|V|VI{0,3}|IX|X)[.)]\\s+)/g, "\\n$1");
+    return String(value == null ? "" : value).replace(/\s+((?:\d+|I{1,3}|IV|V|VI{0,3}|IX|X)[.)]\s+)/g, "\n$1");
   }
 
   // [[frac:numerator|denominator]] renders as a stacked fraction.
   function appendQuestionContent(node, value) {
     var source = String(value == null ? "" : value);
-    var pattern = /\\[\\[frac:([^|\\]]+)\\|([^\\]]+)\\]\\]/g;
+    var pattern = /\[\[frac:([^|\]]+)\|([^\]]+)\]\]/g;
     var last = 0, match;
     while ((match = pattern.exec(source))) {
       if (match.index > last) node.appendChild(document.createTextNode(source.slice(last, match.index)));
